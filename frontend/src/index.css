@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Archivo Variable', 'Segoe UI', sans-serif;
+  --color-fond: #eef2f3;
+  --color-encre: #15272e;
+  --color-doux: #566a72;
+  --color-trait: #d3dcdf;
+  --color-marque: #0f5f76;
+  --color-marque-fonce: #123c4a;
+  --color-entree: #1478c8;
+  --color-sortie: #8a2f6b;
+  --color-normal: #1c7a43;
+  --color-faible: #a85400;
+  --color-rupture: #b92626;
+}
+
+@layer base {
+  body { @apply bg-fond text-encre font-sans antialiased; }
+  button, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  :focus-visible { outline: 2px solid var(--color-marque); outline-offset: 2px; }
+}
+
+@layer components {
+  .bouton-principal, .bouton-neutre, .bouton-danger { @apply inline-flex items-center justify-center rounded-md px-4 min-h-10 text-sm font-semibold whitespace-nowrap; }
+  .bouton-principal { @apply bg-marque text-white hover:bg-marque-fonce; }
+  .bouton-neutre { @apply border border-trait bg-white hover:border-doux; }
+  .bouton-danger { @apply bg-rupture text-white hover:brightness-90; }
+  .lien { @apply inline-flex min-h-9 items-center text-sm font-semibold text-marque hover:underline; }
+  .champ { @apply w-full rounded-md border border-trait bg-white px-3 min-h-10 text-sm aria-invalid:border-rupture; }
+  .panneau { @apply rounded-lg border border-trait bg-white; }
+  .tableau { @apply w-full text-left text-sm; }
+  .tableau th { @apply border-b border-trait px-4 py-3 text-xs font-semibold text-doux whitespace-nowrap; }
+  .tableau td { @apply border-b border-trait/60 px-4 py-2.5; }
+  .tableau tr:last-child td { @apply border-b-0; }
+  .nombre { @apply text-right tabular-nums whitespace-nowrap; }
+}
