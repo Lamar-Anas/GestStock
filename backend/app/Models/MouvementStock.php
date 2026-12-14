@@ -15,12 +15,12 @@ class MouvementStock extends Model
 
     protected $fillable = [
         'produit_id', 'fournisseur_id', 'user_id', 'type',
-        'quantite', 'motif', 'reference_bon', 'date_mouvement',
+        'quantite', 'prix_unitaire', 'motif', 'reference_bon', 'date_mouvement',
     ];
 
     protected function casts(): array
     {
-        return ['quantite' => 'integer'];
+        return ['quantite' => 'integer', 'prix_unitaire' => 'float'];
     }
 
     public function produit()

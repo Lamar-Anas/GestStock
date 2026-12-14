@@ -15,6 +15,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'actif' => $this->actif,
+            'created_at' => $this->created_at?->toIso8601String(),
+            'derniere_connexion' => $this->derniere_connexion?->toIso8601String(),
         ];
     }
 }

@@ -13,6 +13,7 @@ class MouvementResource extends JsonResource
             'id' => $this->id,
             'type' => $this->type,
             'quantite' => $this->quantite,
+            'prix_unitaire' => $this->prix_unitaire === null ? null : round($this->prix_unitaire, 2),
             'motif' => $this->motif,
             'reference_bon' => $this->reference_bon,
             'date_mouvement' => $this->date_mouvement,

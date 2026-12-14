@@ -26,11 +26,13 @@ export function AuthProvider({ children }) {
     if (user) rafraichirAlertes()
   }, [user, rafraichirAlertes])
 
-  const connecter = async (identifiants) => {
+  const connecter = async (identifiants, souvenir) => {
     const { data } = await api.post('/login', identifiants)
-    jeton.garder(data.token)
+    jeton.garder(data.token, souvenir)
     setUser(data.user)
   }
+
+  const rafraichirUtilisateur = () => api.get('/me').then(({ data }) => setUser(data.data)).catch(() => {})
 
   const deconnecter = async () => {
     await api.post('/logout').catch(() => {})
@@ -38,6 +40,8 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
-  const valeur = { user, pret, estAdmin: user?.role === 'admin', connecter, deconnecter, alertes, rafraichirAlertes }
+  const valeur = {
+    user, pret, estAdmin: user?.role === 'admin', connecter, deconnecter, rafraichirUtilisateur, alertes, rafraichirAlertes,
+  }
   return <AuthContext.Provider value={valeur}>{children}</AuthContext.Provider>
 }

@@ -1,38 +1,121 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Archivo Variable', 'Segoe UI', sans-serif;
-  --color-fond: #eef2f3;
-  --color-encre: #15272e;
-  --color-doux: #566a72;
-  --color-trait: #d3dcdf;
-  --color-marque: #0f5f76;
-  --color-marque-fonce: #123c4a;
-  --color-entree: #1478c8;
-  --color-sortie: #8a2f6b;
-  --color-normal: #1c7a43;
-  --color-faible: #a85400;
-  --color-rupture: #b92626;
+  --font-sans: 'Inter Variable', 'Segoe UI', sans-serif;
+  --color-fond: #f8fafc;
+  --color-surface: #ffffff;
+  --color-encre: #0f172a;
+  --color-doux: #475569;
+  --color-trait: #e2e8f0;
+  --color-nuit: #0f172a;
+  --color-marque: #2563eb;
+  --color-marque-fonce: #1d4ed8;
+  --color-connexion: #0275b3;
+  --color-entree: #087f5b;
+  --color-sortie: #dc2626;
+  --color-normal: #087f5b;
+  --color-faible: #b45309;
+  --color-rupture: #dc2626;
+  --color-graphe-entrees: #2563eb;
+  --color-graphe-sorties: #9b3b82;
+  /* Couleurs de texte séparées des fonds : elles s'éclaircissent en mode sombre. */
+  --text-color-marque: #2563eb;
+  --text-color-marque-fonce: #1d4ed8;
+  --text-color-connexion: #0275b3;
+  --text-color-entree: #087f5b;
+  --text-color-sortie: #dc2626;
+  --text-color-rupture: #dc2626;
 }
 
 @layer base {
   body { @apply bg-fond text-encre font-sans antialiased; }
   button, select { cursor: pointer; }
-  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
+  button:disabled { opacity: 0.5; }
   :focus-visible { outline: 2px solid var(--color-marque); outline-offset: 2px; }
 }
 
 @layer components {
-  .bouton-principal, .bouton-neutre, .bouton-danger { @apply inline-flex items-center justify-center rounded-md px-4 min-h-10 text-sm font-semibold whitespace-nowrap; }
+  .contenu { @apply mx-auto max-w-[100rem] px-4 py-6 sm:px-7; }
+  .bouton-principal, .bouton-entree, .bouton-sortie, .bouton-degrade, .bouton-neutre, .bouton-danger, .bouton-petit {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors;
+  }
+  .bouton-principal, .bouton-entree, .bouton-sortie, .bouton-degrade, .bouton-neutre, .bouton-danger { @apply min-h-10 px-4; }
   .bouton-principal { @apply bg-marque text-white hover:bg-marque-fonce; }
-  .bouton-neutre { @apply border border-trait bg-white hover:border-doux; }
-  .bouton-danger { @apply bg-rupture text-white hover:brightness-90; }
-  .lien { @apply inline-flex min-h-9 items-center text-sm font-semibold text-marque hover:underline; }
-  .champ { @apply w-full rounded-md border border-trait bg-white px-3 min-h-10 text-sm aria-invalid:border-rupture; }
-  .panneau { @apply rounded-lg border border-trait bg-white; }
+  .bouton-entree { @apply bg-entree text-white hover:brightness-90; }
+  .bouton-sortie, .bouton-danger { @apply bg-sortie text-white hover:brightness-90; }
+  .bouton-degrade { @apply bg-linear-to-r from-marque to-entree text-white hover:brightness-90; }
+  .bouton-neutre, .bouton-petit { @apply border border-slate-300 bg-surface hover:bg-slate-100; }
+  .bouton-petit { @apply min-h-8 px-2.5 text-[0.8125rem] font-medium shadow-xs; }
+  .champ { @apply min-h-10 w-full rounded-lg border border-slate-300 bg-surface px-3 text-sm placeholder:text-slate-500 disabled:bg-slate-100 disabled:text-slate-500 aria-invalid:border-rupture; }
+  select.champ {
+    @apply appearance-none truncate bg-size-[1rem] bg-position-[right_0.75rem_center] bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .panneau { @apply rounded-xl border border-trait bg-surface shadow-xs; }
   .tableau { @apply w-full text-left text-sm; }
-  .tableau th { @apply border-b border-trait px-4 py-3 text-xs font-semibold text-doux whitespace-nowrap; }
-  .tableau td { @apply border-b border-trait/60 px-4 py-2.5; }
+  .tableau th { @apply border-b border-trait bg-slate-50 px-4 py-3 font-semibold whitespace-nowrap; }
+  .tableau td { @apply border-b border-trait px-4 py-2.5; }
   .tableau tr:last-child td { @apply border-b-0; }
   .nombre { @apply text-right tabular-nums whitespace-nowrap; }
+}
+
+/* Mode sombre : les mêmes noms de couleurs, d'autres valeurs. L'impression reste claire. */
+@media screen {
+  [data-theme='sombre'] {
+    color-scheme: dark;
+    --color-fond: #0b1220;
+    --color-surface: #131c2e;
+    --color-encre: #e6ebf3;
+    --color-doux: #a6b3c6;
+    --color-trait: #263349;
+    --color-nuit: #070c17;
+    --color-slate-50: #182238;
+    --color-slate-100: #1d2942;
+    --color-slate-200: #2a3852;
+    --color-slate-300: #3c4c69;
+    --color-slate-400: #64748b;
+    --color-slate-500: #93a2b8;
+    --color-slate-800: #d7deea;
+    --color-emerald-50: #0d2a24;
+    --color-emerald-100: #10382e;
+    --color-emerald-200: #1c5646;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #6ee7b7;
+    --color-red-50: #341a20;
+    --color-red-100: #47202a;
+    --color-red-200: #6b2b38;
+    --color-red-600: #fca5a5;
+    --color-red-700: #fca5a5;
+    --color-amber-50: #31250f;
+    --color-amber-100: #453310;
+    --color-amber-200: #66501c;
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fcd34d;
+    --color-blue-50: #142544;
+    --color-blue-100: #1b3260;
+    --color-blue-200: #2a4a85;
+    --color-blue-700: #a9c8ff;
+    --color-blue-800: #a9c8ff;
+    --color-blue-900: #a9c8ff;
+    --color-purple-100: #34235a;
+    --color-purple-800: #d8b4fe;
+    --color-graphe-entrees: #3b82f6;
+    --color-graphe-sorties: #c2559f;
+    --text-color-marque: #8ab4ff;
+    --text-color-marque-fonce: #a9c8ff;
+    --text-color-connexion: #7cc7f0;
+    --text-color-entree: #4ade9f;
+    --text-color-sortie: #fb8b8b;
+    --text-color-rupture: #fb8b8b;
+  }
+}
+
+/* Bon imprimable : invisible à l'écran, seul visible à l'impression. */
+.impression { display: none; }
+@media print {
+  @page { margin: 18mm; }
+  body { background: white; }
+  #root { display: none; }
+  .impression { display: block; }
 }

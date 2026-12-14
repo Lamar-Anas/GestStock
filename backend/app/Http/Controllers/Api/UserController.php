@@ -12,7 +12,13 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        return UserResource::collection($this->lister(User::orderBy('name'), $request));
+        $query = User::orderBy('name');
+        $this->rechercher($query, $request->query('search'), ['name', 'email']);
+
+        return UserResource::collection($this->lister($query, $request))->additional(['stats' => [
+            'admins' => User::where('role', 'admin')->count(),
+            'magasiniers' => User::where('role', 'magasinier')->count(),
+        ]]);
     }
 
     public function store(UserRequest $request)

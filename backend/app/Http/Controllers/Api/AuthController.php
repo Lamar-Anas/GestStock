@@ -27,6 +27,8 @@ class AuthController extends Controller
             return response()->json(['message' => "Ce compte est désactivé. Contactez l'administrateur."], 401);
         }
 
+        $user->forceFill(['derniere_connexion' => now()])->save();
+
         return [
             'token' => $user->createToken('gesstock')->plainTextToken,
             'user' => new UserResource($user),

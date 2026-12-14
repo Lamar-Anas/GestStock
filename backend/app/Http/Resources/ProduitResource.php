@@ -19,6 +19,8 @@ class ProduitResource extends JsonResource
             'unite' => $this->unite,
             'prix_achat' => $this->prix_achat,
             'prix_vente' => $this->prix_vente,
+            'cout_moyen' => round($this->cout_moyen, 2),
+            'valeur' => $this->valeur(),
             'quantite_stock' => $this->quantite_stock,
             'seuil_alerte' => $this->seuil_alerte,
             'etat' => $this->etat(),

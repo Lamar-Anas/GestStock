@@ -1,0 +1,95 @@
+# Installation : voir « Avec Docker » dans README.md
+x-api: &api
+  build:
+    context: ./backend
+    dockerfile: ../docker/api.Dockerfile
+    additional_contexts:
+      docker: ./docker
+  image: gesstock-api
+  restart: unless-stopped
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?lancez la commande de création de la clé, voir README}
+    APP_URL: ${ADRESSE:-http://localhost:8080}
+    FRONTEND_URLS: ${ADRESSE:-http://localhost:8080}
+    APP_LOCALE: fr
+    PROXYS: "*" # nginx est le seul à pouvoir joindre ce conteneur
+    LOG_CHANNEL: stderr
+    CACHE_STORE: file
+    SESSION_DRIVER: file
+    QUEUE_CONNECTION: sync
+    DB_CONNECTION: mysql
+    DB_HOST: base
+    DB_DATABASE: gesstock
+    DB_USERNAME: gesstock
+    DB_PASSWORD: ${DB_PASSWORD:?indiquez DB_PASSWORD dans .env}
+    HEURE_SAUVEGARDE: ${HEURE_SAUVEGARDE:-12:30}
+    MAIL_MAILER: smtp
+    MAIL_HOST: ${MAIL_HOST:-courrier}
+    MAIL_PORT: ${MAIL_PORT:-1025}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-alertes@gesstock.test}
+    MAIL_FROM_NAME: GesStock
+  volumes:
+    - sauvegardes:/var/www/html/storage/app/private/sauvegardes
+
+services:
+  base:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: gesstock
+      MARIADB_USER: gesstock
+      MARIADB_PASSWORD: ${DB_PASSWORD:?indiquez DB_PASSWORD dans .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - donnees:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *api
+    depends_on:
+      base: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Lance la sauvegarde quotidienne
+  planificateur:
+    <<: *api
+    command: php artisan schedule:work
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/web.Dockerfile
+      additional_contexts:
+        docker: ./docker
+    image: gesstock-web
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "${PORT:-8080}:80"
+
+  # Boîte de réception locale pour voir les alertes sans vrai compte de messagerie
+  courrier:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  donnees:
+  sauvegardes:

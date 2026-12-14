@@ -8,30 +8,56 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Seul point de l'application qui modifie quantite_stock (RG-05). */
+/** Seul point de l'application qui modifie quantite_stock (RG-05) et cout_moyen. */
 class StockService
 {
+    public function __construct(private AlerteRupture $alerte) {}
+
     public function enregistrer(array $data, User $user): MouvementStock
     {
         return DB::transaction(function () use ($data, $user) {
             // La ligne reste verrouillée jusqu'à la fin de la transaction :
             // deux sorties simultanées ne peuvent pas rendre le stock négatif.
             $produit = Produit::lockForUpdate()->findOrFail($data['produit_id']);
+            $stock = $produit->quantite_stock;
+            $entree = $data['type'] === 'entree';
 
-            if ($data['type'] === 'sortie' && $data['quantite'] > $produit->quantite_stock) {
+            if (! $entree && $data['quantite'] > $stock) {
                 throw ValidationException::withMessages([
-                    'quantite' => "Stock insuffisant : {$produit->quantite_stock} disponible(s).",
+                    'quantite' => "Stock insuffisant : {$stock} disponible(s).",
                 ]);
             }
 
-            $mouvement = MouvementStock::create([...$data, 'user_id' => $user->id]);
+            $prix = $entree ? $this->prixEntree($data, $produit) : $produit->cout_moyen;
+            $nouveauStock = $entree ? $stock + $data['quantite'] : $stock - $data['quantite'];
 
-            $data['type'] === 'entree'
-                ? $produit->increment('quantite_stock', $data['quantite'])
-                : $produit->decrement('quantite_stock', $data['quantite']);
+            $mouvement = MouvementStock::create([...$data, 'prix_unitaire' => $prix, 'user_id' => $user->id]);
+
+            // Une entrée déplace le coût moyen vers son propre prix ; une sortie ne le change pas.
+            if ($entree) {
+                $produit->cout_moyen = round(
+                    ($stock * $produit->cout_moyen + $data['quantite'] * $prix) / $nouveauStock, 4
+                );
+            }
+            $produit->quantite_stock = $nouveauStock;
+            $produit->save();
+
+            if ($stock > 0 && $nouveauStock === 0) {
+                $this->alerte->ajouter($produit->id);
+            }
 
             return $mouvement;
         });
+    }
+
+    /** Une correction remet en stock au coût moyen ; une livraison arrive à son prix, par défaut celui de la fiche. */
+    private function prixEntree(array $data, Produit $produit): float
+    {
+        if (str_starts_with($data['motif'], 'correction')) {
+            return $produit->cout_moyen;
+        }
+
+        return (float) ($data['prix_unitaire'] ?? $produit->prix_achat);
     }
 
     /** BF-08 : le stock initial est enregistré comme un mouvement d'entrée. */

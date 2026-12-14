@@ -197,7 +197,15 @@ class StockTest extends TestCase
 
         $this->getJson('/api/produits?search=sour')->assertJsonCount(1, 'data');
         $this->getJson('/api/produits?search=BBB')->assertJsonPath('data.0.nom', 'Clavier');
-        $this->getJson('/api/produits?etat=rupture')->assertJsonCount(1, 'data');
+        $this->getJson('/api/produits?etat=rupture')->assertJsonCount(1, 'data')
+            ->assertJsonPath('stats', ['total' => 2, 'normal' => 1, 'faible' => 0, 'rupture' => 1]);
+        $fournisseur = Fournisseur::first();
+        $this->getJson("/api/produits?fournisseur_id={$fournisseur->id}")->assertJsonCount(1, 'data')->assertJsonPath('data.0.nom', 'Souris');
+        $this->getJson('/api/mouvements')->assertJsonPath('aujourdhui', ['entrees' => 2, 'sorties' => 0]);
+        $fournisseur->update(['ville' => 'Agadir']);
+        $this->getJson('/api/fournisseurs?ville=Agadir')->assertJsonPath('data.0.mouvements_count', 1)
+            ->assertJsonPath('stats.villes', ['Agadir'])->assertJsonPath('stats.approvisionnements_mois', 1);
+        $this->getJson('/api/fournisseurs?ville=Rabat')->assertJsonCount(0, 'data');
         $this->getJson('/api/mouvements')->assertJsonCount(2, 'data')->assertJsonPath('data.0.type', 'entree');
         $this->getJson('/api/mouvements?type=sortie')->assertJsonCount(1, 'data');
         $this->getJson('/api/mouvements?date_debut='.today()->toDateString())->assertJsonCount(1, 'data');

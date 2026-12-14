@@ -17,6 +17,7 @@ class FournisseurResource extends JsonResource
             'email' => $this->email,
             'adresse' => $this->adresse,
             'ville' => $this->ville,
+            'mouvements_count' => $this->whenCounted('mouvements'),
         ];
     }
 }

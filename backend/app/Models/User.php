@@ -19,6 +19,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'actif' => 'boolean',
+            'derniere_connexion' => 'datetime',
         ];
     }
 

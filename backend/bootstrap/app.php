@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CompteActif;
 use App\Http\Middleware\VerifierRole;
+use App\Services\JournalErreurs;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,10 +22,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'actif' => CompteActif::class,
             'role' => VerifierRole::class,
         ]);
+        // Derrière nginx (Docker), lit la vraie adresse du client : elle sert à limiter les essais de connexion.
+        if ($proxys = env('PROXYS')) {
+            $middleware->trustProxies(at: $proxys);
+        }
         // API seule : pas de page de connexion vers laquelle rediriger.
         $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(fn (Throwable $e) => app(JournalErreurs::class)->noterException($e));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson()
         );

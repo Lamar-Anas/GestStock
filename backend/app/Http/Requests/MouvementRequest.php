@@ -34,6 +34,7 @@ class MouvementRequest extends FormRequest
                 Rule::prohibitedIf(! $entree),
                 'nullable', 'integer', 'exists:fournisseurs,id',
             ],
+            'prix_unitaire' => [Rule::prohibitedIf(! $entree || $correction), 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'reference_bon' => [Rule::prohibitedIf(! $entree), 'nullable', 'string', 'max:50'],
         ];
     }

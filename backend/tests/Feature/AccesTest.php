@@ -27,6 +27,7 @@ class AccesTest extends TestCase
         $token = $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])
             ->assertOk()->assertJsonPath('user.role', 'magasinier')->json('token');
 
+        $this->assertNotNull($user->fresh()->derniere_connexion);
         $this->withToken($token)->getJson('/api/me')->assertOk();
         $this->withToken($token)->postJson('/api/logout')->assertOk();
         $this->app['auth']->forgetGuards();

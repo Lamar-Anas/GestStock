@@ -1,31 +1,62 @@
 import useApi from '../api/useApi'
+import BoutonExport from '../components/BoutonExport'
+import EtatStock from '../components/EtatStock'
 import PageFiches from '../components/PageFiches'
-import { BadgeEtat, Niveau } from '../components/ui'
+import { BadgeEtat, Pastille } from '../components/ui'
 import { useAuth } from '../context/useAuth'
-import { dirhams } from '../format'
+import { accorder, avecUnite, dirhams } from '../format'
+
+const ETATS = [['', 'Tous les états'], ['normal', 'Normal'], ['faible', 'Stock faible'], ['rupture', 'Rupture']]
 
 export default function Produits() {
   const { rafraichirAlertes } = useAuth()
-  const { donnees } = useApi('/categories', { tous: 1 })
-  const categories = (donnees?.data ?? []).map((c) => [c.id, c.nom])
+  const listeCategories = useApi('/categories', { tous: 1 }).donnees?.data ?? []
+  const listeFournisseurs = useApi('/fournisseurs', { tous: 1 }).donnees?.data ?? []
+  const categories = listeCategories.map((c) => [c.id, c.nom])
+  const fournisseurs = listeFournisseurs.map((f) => [f.id, f.nom])
 
   return (
     <PageFiches
-      titre="Produits"
+      titre="Gestion des produits"
+      sousTitre="Catalogue des articles, prix et niveaux de stock"
       url="/produits"
-      recherche="Rechercher par nom ou référence"
-      filtres={[
-        { name: 'categorie_id', label: 'Catégorie', options: [['', 'Toutes les catégories'], ...categories] },
-        { name: 'etat', label: 'État du stock', options: [['', 'Tous les états'], ['normal', 'Normal'], ['faible', 'Stock faible'], ['rupture', 'Rupture']] },
-      ]}
+      recherche="Rechercher un produit"
       libelles={{ ajouter: 'Ajouter un produit', enregistre: 'Produit enregistré.', supprime: 'Produit supprimé.', vide: 'Aucun produit trouvé.' }}
       apresChangement={rafraichirAlertes}
+      outilsEntete={({ params, echouer }) => (
+        <>
+          <EtatStock filtres={params} onErreur={echouer} />
+          <BoutonExport url="/produits/export" nom="produits" filtres={params} onErreur={echouer} />
+        </>
+      )}
+      barre={({ donnees, params, filtrer }) => (
+        <>
+          {[
+            ['categorie_id', 'Catégorie', [['', 'Toutes les catégories'], ...categories]],
+            ['etat', 'État du stock', ETATS],
+            ['fournisseur_id', 'Fournisseur', [['', 'Tous les fournisseurs'], ...fournisseurs]],
+          ].map(([nom, label, options]) => (
+            <select key={nom} className="champ sm:!w-52" aria-label={label} value={params[nom] ?? ''} onChange={(e) => filtrer(nom, e.target.value)}>
+              {options.map(([valeur, texte]) => <option key={valeur} value={valeur}>{texte}</option>)}
+            </select>
+          ))}
+          {donnees && (
+            <p className="flex flex-wrap items-center gap-2 text-sm xl:ml-auto">
+              Total : {accorder(donnees.stats.total, 'produit')}
+              <Pastille ton="vert">{donnees.stats.normal} {donnees.stats.normal > 1 ? 'normaux' : 'normal'}</Pastille>
+              <Pastille ton="ambre">{accorder(donnees.stats.faible, 'faible')}</Pastille>
+              <Pastille ton="rouge">{accorder(donnees.stats.rupture, 'rupture')}</Pastille>
+            </p>
+          )}
+        </>
+      )}
       colonnes={[
-        ['Produit', (p) => <><strong>{p.nom}</strong> <span className="block text-xs text-doux">{p.sku}</span></>],
-        ['Catégorie', (p) => p.categorie, 'hidden xl:table-cell'],
-        ["Prix d'achat", (p) => dirhams(p.prix_achat), 'nombre hidden xl:table-cell'],
+        ['Référence', (p) => p.sku, 'whitespace-nowrap'],
+        ['Produit', (p) => <><strong className="font-semibold">{p.nom}</strong> <span className="block text-xs text-doux">{p.categorie} • {p.unite}</span></>],
+        ["Prix d'achat", (p) => <>{dirhams(p.prix_achat)}<span className="block text-xs text-doux">moyen : {dirhams(p.cout_moyen)}</span></>, 'nombre'],
         ['Prix de vente', (p) => dirhams(p.prix_vente), 'nombre'],
-        ['Stock', (p) => <Niveau produit={p} />],
+        ['Stock actuel', (p) => avecUnite(p.quantite_stock, p.unite), 'nombre font-semibold'],
+        ["Seuil d'alerte", (p) => p.seuil_alerte, 'nombre'],
         ['État', (p) => <BadgeEtat etat={p.etat} />],
       ]}
       champs={(produit) => [

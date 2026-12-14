@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import api, { lireErreur } from './client'
+import api, { lireErreur, sansVides } from './client'
 
-/** Charge une ressource et la recharge quand l'URL ou les paramètres changent. */
+/** Charge une ressource et la recharge quand l'URL ou les paramètres changent. Sans URL, ne fait rien. */
 export default function useApi(url, params = {}) {
   const [etat, setEtat] = useState({ donnees: null, erreur: null })
   const [version, setVersion] = useState(0)
   const cle = JSON.stringify(params)
 
   useEffect(() => {
+    if (!url) return undefined
     const controleur = new AbortController()
-    const filtres = Object.fromEntries(Object.entries(JSON.parse(cle)).filter(([, v]) => v !== '' && v != null))
-
-    api.get(url, { params: filtres, signal: controleur.signal })
+    api.get(url, { params: sansVides(JSON.parse(cle)), signal: controleur.signal })
       .then(({ data }) => setEtat({ donnees: data, erreur: null }))
       .catch((e) => {
         if (!controleur.signal.aborted) setEtat((avant) => ({ ...avant, erreur: lireErreur(e).message }))

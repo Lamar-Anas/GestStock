@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MouvementResource;
+use App\Http\Resources\ProduitResource;
+use App\Models\Categorie;
 use App\Models\Fournisseur;
 use App\Models\MouvementStock;
 use App\Models\Produit;
@@ -20,9 +22,15 @@ class DashboardController extends Controller
 
         return [
             'produits' => Produit::count(),
+            'nouveaux_produits' => Produit::where('created_at', '>=', now()->subDays(7))->count(),
+            'categories' => Categorie::count(),
             'fournisseurs' => Fournisseur::count(),
-            // RG-12
-            'valeur_stock' => round((float) Produit::sum(DB::raw('quantite_stock * prix_achat')), 2),
+            'noms_fournisseurs' => Fournisseur::orderBy('nom')->limit(4)->pluck('nom'),
+            'alertes_critiques' => ProduitResource::collection(
+                Produit::enAlerte()->orderBy('quantite_stock')->orderBy('nom')->limit(3)->get()
+            ),
+            // RG-12, au coût moyen pondéré
+            'valeur_stock' => round((float) Produit::sum(DB::raw('quantite_stock * cout_moyen')), 2),
             'alertes' => ['rupture' => $ruptures, 'faible' => $faibles, 'total' => $ruptures + $faibles],
             'derniers_mouvements' => MouvementResource::collection(
                 MouvementStock::with(['produit', 'fournisseur', 'user'])->recents()->limit(5)->get()

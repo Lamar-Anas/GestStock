@@ -2,10 +2,14 @@ import axios from 'axios'
 
 const CLE_JETON = 'gesstock_token'
 
+// « Se souvenir de moi » : localStorage survit à la fermeture du navigateur, sessionStorage non.
 export const jeton = {
-  lire: () => localStorage.getItem(CLE_JETON),
-  garder: (valeur) => localStorage.setItem(CLE_JETON, valeur),
-  effacer: () => localStorage.removeItem(CLE_JETON),
+  lire: () => localStorage.getItem(CLE_JETON) ?? sessionStorage.getItem(CLE_JETON),
+  garder: (valeur, souvenir) => (souvenir ? localStorage : sessionStorage).setItem(CLE_JETON, valeur),
+  effacer: () => {
+    localStorage.removeItem(CLE_JETON)
+    sessionStorage.removeItem(CLE_JETON)
+  },
 }
 
 const api = axios.create({
@@ -31,6 +35,19 @@ api.interceptors.response.use(
   },
 )
 
+/** Retire les filtres non remplis. */
+export const sansVides = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null))
+
+/** Enregistre un fichier de l'API (le jeton est nécessaire, un simple lien ne suffit pas). */
+export async function telecharger(url, params, nom) {
+  const { data } = await api.get(url, { params: sansVides(params), responseType: 'blob' })
+  const lien = document.createElement('a')
+  lien.href = URL.createObjectURL(data)
+  lien.download = nom
+  lien.click()
+  setTimeout(() => URL.revokeObjectURL(lien.href), 1000)
+}
+
 /** Traduit une erreur Axios en { message, champs } affichable. */
 export function lireErreur(erreur) {
   const reponse = erreur.response
@@ -41,7 +58,7 @@ export function lireErreur(erreur) {
   const champs = Object.fromEntries(
     Object.entries(reponse.data.errors ?? {}).map(([nom, messages]) => [nom, messages[0]]),
   )
-  const message = Object.keys(champs).length ? 'Corrigez les champs signalés.' : reponse.data.message
+  const message = Object.keys(champs).length ? 'Corrigez les champs signalés.' : (reponse.data.message ?? 'La demande a échoué. Réessayez.')
   return { message, champs }
 }
 

@@ -1,6 +1,9 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { useAuth } from './context/useAuth'
+import Commandes from './pages/Commandes'
+import Erreurs from './pages/Erreurs'
+import Inventaire from './pages/Inventaire'
 import Alertes from './pages/Alertes'
 import Categories from './pages/Categories'
 import Connexion from './pages/Connexion'
@@ -30,9 +33,12 @@ export default function App() {
         <Route path="categories" element={<Categories />} />
         <Route path="fournisseurs" element={<Fournisseurs />} />
         <Route path="mouvements" element={<Mouvements />} />
+        <Route path="commandes" element={<Commandes />} />
+        <Route path="inventaire" element={<Inventaire />} />
         <Route path="alertes" element={<Alertes />} />
         <Route element={<AdminSeulement />}>
           <Route path="utilisateurs" element={<Utilisateurs />} />
+          <Route path="erreurs" element={<Erreurs />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

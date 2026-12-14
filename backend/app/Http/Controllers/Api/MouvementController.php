@@ -7,11 +7,12 @@ use App\Http\Requests\MouvementRequest;
 use App\Http\Resources\MouvementResource;
 use App\Models\MouvementStock;
 use App\Services\StockService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class MouvementController extends Controller
 {
-    public function index(Request $request)
+    private function filtrer(Request $request): Builder
     {
         $filtres = $request->validate([
             'type' => ['nullable', 'in:entree,sortie'],
@@ -28,7 +29,29 @@ class MouvementController extends Controller
         $query->when($filtres['date_debut'] ?? null, fn ($q, $date) => $q->where('date_mouvement', '>=', $date));
         $query->when($filtres['date_fin'] ?? null, fn ($q, $date) => $q->where('date_mouvement', '<=', $date));
 
-        return MouvementResource::collection($this->lister($query, $request));
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $aujourdhui = MouvementStock::where('date_mouvement', today()->toDateString());
+
+        return MouvementResource::collection($this->lister($this->filtrer($request), $request))->additional(['aujourdhui' => [
+            'entrees' => (int) (clone $aujourdhui)->where('type', 'entree')->sum('quantite'),
+            'sorties' => (int) (clone $aujourdhui)->where('type', 'sortie')->sum('quantite'),
+        ]]);
+    }
+
+    /** Export CSV de l'historique, avec les mêmes filtres que la liste. */
+    public function export(Request $request)
+    {
+        return $this->csv('mouvements', [
+            'N°', 'Date', 'Type', 'Référence', 'Produit', 'Quantité', 'Unité', 'Prix unitaire',
+            'Motif', 'Fournisseur', 'Bon', 'Saisi par',
+        ], $this->filtrer($request)->lazy()->map(fn ($m) => [
+            $m->id, $m->date_mouvement, $m->type, $m->produit->sku, $m->produit->nom, $m->quantite, $m->produit->unite,
+            $m->prix_unitaire, $m->motif, $m->fournisseur?->nom, $m->reference_bon, $m->user->name,
+        ]));
     }
 
     public function store(MouvementRequest $request, StockService $stock)

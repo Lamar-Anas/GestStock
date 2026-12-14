@@ -26,6 +26,8 @@ return [
     |
     */
 
+    'heure_sauvegarde' => env('HEURE_SAUVEGARDE', '12:30'),
+
     'env' => env('APP_ENV', 'production'),
 
     /*

@@ -1,58 +1,88 @@
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { lireErreur } from '../api/client'
 import useApi from '../api/useApi'
 import { useAuth } from '../context/useAuth'
 import Formulaire from './Formulaire'
 import Suppression from './Suppression'
-import { Entete, Message, Pagination, Tableau } from './ui'
+import { Bulle, Entete, Message, Pagination, Recherche, Tableau } from './ui'
 
-/** Page de gestion commune : liste filtrée, création, modification et suppression. */
+/**
+ * Page de gestion commune : liste filtrée, création, modification et suppression.
+ * Les emplacements (haut, outilsEntete, barre, entete, resume, lateral) reçoivent { donnees, params, filtrer, termine, echouer }.
+ */
 export default function PageFiches({
-  titre, url, libelles, colonnes, champs, nomDe = (e) => e.nom, recherche, filtres = [],
-  supprimable = true, actions, apresChangement,
+  titre, sousTitre, url, libelles, colonnes, champs, nomDe = (e) => e.nom, recherche,
+  haut, outilsEntete, barre, entete, resume, lateral, bas,
+  supprimable = true, blocage, actions, onAjouter, apresChangement,
 }) {
   const { estAdmin } = useAuth()
   const [params, setParams] = useState({ page: 1 })
   const { donnees, erreur, recharger } = useApi(url, params)
   const [fenetre, setFenetre] = useState(null) // { type, element }
-  const [succes, setSucces] = useState('')
+  const [message, setMessage] = useState({ type: 'succes', texte: '' })
 
-  const filtrer = (nom, valeur) => setParams({ ...params, [nom]: valeur, page: 1 })
+  const filtrer = (nom, valeur) => setParams((p) => ({ ...p, [nom]: valeur, page: 1 }))
   const fermer = () => setFenetre(null)
-  const ouvrir = (type, element = null) => { setSucces(''); setFenetre({ type, element }) }
-  const termine = (message) => { fermer(); setSucces(message); recharger(); apresChangement?.() }
+  const ouvrir = (type, element = null) => { setMessage({ texte: '' }); setFenetre({ type, element }) }
+  const termine = (texte) => { fermer(); setMessage({ type: 'succes', texte }); recharger(); apresChangement?.() }
+  const echouer = (e) => {
+    const { message: texte, champs: details } = lireErreur(e)
+    setMessage({ type: 'erreur', texte: Object.values(details)[0] ?? texte })
+  }
+  const outils = { donnees, params, filtrer, termine, echouer }
 
-  const colonneActions = ['Actions', (element) => (
-    <div className="flex justify-end gap-4">
-      {actions?.(element)}
-      {estAdmin && <button type="button" className="lien" onClick={() => ouvrir('fiche', element)}>Modifier</button>}
-      {estAdmin && supprimable && <button type="button" className="lien !text-rupture" onClick={() => ouvrir('suppression', element)}>Supprimer</button>}
-    </div>
-  ), 'text-right']
+  const colonneActions = ['Actions', (element) => {
+    const motif = supprimable && blocage?.(element)
+    return (
+      <div className="flex gap-2">
+        {actions?.(element, outils)}
+        {estAdmin && (
+          <button type="button" className="bouton-petit" onClick={() => ouvrir('fiche', element)}>
+            <Pencil className="size-3.5" aria-hidden="true" />Modifier
+          </button>
+        )}
+        {estAdmin && supprimable && (
+          <Bulle texte={motif && `Impossible de supprimer : ${motif}`}>
+            <button type="button" className="bouton-petit !text-rupture" onClick={() => ouvrir('suppression', element)}>
+              <Trash2 className="size-3.5" aria-hidden="true" />Supprimer
+            </button>
+          </Bulle>
+        )}
+      </div>
+    )
+  }]
+  const toutes = [...colonnes.map(([nom, rendu, classe]) => [nom, (l) => rendu(l, outils), classe]), ...(estAdmin || actions ? [colonneActions] : [])]
+
+  const liste = (
+    <section className="panneau min-w-0 self-start overflow-hidden">
+      {entete?.(outils)}
+      <Tableau colonnes={toutes} lignes={donnees?.data} erreur={erreur} vide={libelles.vide} />
+      <Pagination meta={donnees?.meta} resume={donnees && resume?.(outils)} onPage={(page) => setParams({ ...params, page })} />
+    </section>
+  )
 
   return (
     <>
-      <Entete titre={titre}>
-        {estAdmin && <button type="button" className="bouton-principal" onClick={() => ouvrir('fiche')}>{libelles.ajouter}</button>}
+      <Entete titre={titre} sousTitre={sousTitre}>
+        {recherche && <Recherche texte={recherche} onChercher={(texte) => filtrer('search', texte)} />}
+        {outilsEntete?.(outils)}
+        {estAdmin && (
+          <button type="button" className="bouton-principal" onClick={onAjouter ?? (() => ouvrir('fiche'))}>
+            <Plus className="size-4" aria-hidden="true" />{libelles.ajouter}
+          </button>
+        )}
       </Entete>
-      <Message>{succes}</Message>
 
-      {(recherche || filtres.length > 0) && (
-        <div className="mb-4 flex flex-wrap gap-3">
-          {recherche && (
-            <input type="search" className="champ sm:!w-72" placeholder={recherche} aria-label={recherche}
-              value={params.search ?? ''} onChange={(e) => filtrer('search', e.target.value)} />
-          )}
-          {filtres.map(({ name, label, options }) => (
-            <select key={name} className="champ sm:!w-52" aria-label={label} value={params[name] ?? ''} onChange={(e) => filtrer(name, e.target.value)}>
-              {options.map(([valeur, texte]) => <option key={valeur} value={valeur}>{texte}</option>)}
-            </select>
-          ))}
-        </div>
-      )}
-
-      <Tableau colonnes={estAdmin || actions ? [...colonnes, colonneActions] : colonnes}
-        lignes={donnees?.data} erreur={erreur} vide={libelles.vide} />
-      <Pagination meta={donnees?.meta} onPage={(page) => setParams({ ...params, page })} />
+      <div className="contenu">
+        <Message type={message.type}>{message.texte}</Message>
+        {haut?.(outils)}
+        {barre && <div className="panneau mb-5 flex flex-wrap items-center gap-3 p-4">{barre(outils)}</div>}
+        {lateral && estAdmin
+          ? <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">{liste}{lateral(outils)}</div>
+          : liste}
+        {bas}
+      </div>
 
       {fenetre?.type === 'fiche' && (
         <Formulaire titre={fenetre.element ? `Modifier « ${nomDe(fenetre.element)} »` : libelles.ajouter}

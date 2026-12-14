@@ -10,7 +10,7 @@ class Produit extends Model
 {
     use HasFactory;
 
-    // quantite_stock est volontairement absent : seul StockService la modifie (RG-05).
+    // quantite_stock et cout_moyen sont volontairement absents : seul StockService les modifie (RG-05).
     protected $fillable = [
         'categorie_id', 'sku', 'nom', 'description', 'unite',
         'prix_achat', 'prix_vente', 'seuil_alerte',
@@ -29,9 +29,16 @@ class Produit extends Model
         return [
             'prix_achat' => 'float',
             'prix_vente' => 'float',
+            'cout_moyen' => 'float',
             'quantite_stock' => 'integer',
             'seuil_alerte' => 'integer',
         ];
+    }
+
+    /** Sans entrée, le seul coût connu est le prix d'achat de la fiche. */
+    protected static function booted(): void
+    {
+        static::creating(fn (Produit $produit) => $produit->cout_moyen ??= $produit->prix_achat);
     }
 
     public function categorie()
@@ -42,6 +49,12 @@ class Produit extends Model
     public function mouvements()
     {
         return $this->hasMany(MouvementStock::class);
+    }
+
+    /** RG-12, au coût moyen pondéré. */
+    public function valeur(): float
+    {
+        return round($this->quantite_stock * $this->cout_moyen, 2);
     }
 
     /** RG-07 et RG-08 */

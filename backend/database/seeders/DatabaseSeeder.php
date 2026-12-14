@@ -13,13 +13,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(StockService $stock): void
     {
+        config(['mail.default' => 'array']); // aucun e-mail de rupture pour l'historique de démonstration
+
         // Comptes de démonstration, à ne jamais utiliser en production.
         $admin = User::create([
-            'name' => 'Administrateur', 'email' => 'admin@gesstock.test',
+            'name' => 'Mohamed El Kourdi', 'email' => 'admin@gesstock.test',
             'password' => 'password', 'role' => 'admin',
         ]);
         $magasinier = User::create([
-            'name' => 'Magasinier', 'email' => 'magasinier@gesstock.test',
+            'name' => 'Anas Haddouche', 'email' => 'magasinier@gesstock.test',
             'password' => 'password', 'role' => 'magasinier',
         ]);
 

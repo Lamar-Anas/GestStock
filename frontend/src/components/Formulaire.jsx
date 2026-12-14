@@ -6,10 +6,11 @@ import { Champ, Message, Modale } from './ui'
 const lireValeur = (v) => (typeof v === 'boolean' ? Number(v) : v)
 
 /**
- * Formulaire de création ou de modification dans une modale.
+ * Formulaire de création ou de modification.
  * champs : propriétés de <Champ> plus `name` ; les erreurs 422 s'affichent sous le champ concerné.
+ * boutons : reçoit l'état d'envoi et rend les boutons du bas.
  */
-export default function Formulaire({ titre, url, element, champs, onFermer, onEnregistre }) {
+export function CorpsFormulaire({ url, element, champs, onEnregistre, boutons }) {
   const [valeurs, setValeurs] = useState(() =>
     Object.fromEntries(champs.map(({ name, defaut = '' }) => [name, lireValeur(element?.[name] ?? defaut)])),
   )
@@ -29,21 +30,29 @@ export default function Formulaire({ titre, url, element, champs, onFermer, onEn
   }
 
   return (
+    <form onSubmit={envoyer} noValidate>
+      <Message type="erreur">{erreur.message}</Message>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {champs.map(({ name, defaut, large, ...props }) => (
+          <Champ key={name} name={name} {...props} className={large ? 'sm:col-span-2' : ''}
+            value={valeurs[name]} erreur={erreur.champs[name]}
+            onChange={(e) => setValeurs({ ...valeurs, [name]: e.target.value })} />
+        ))}
+      </div>
+      {boutons(envoi)}
+    </form>
+  )
+}
+
+export default function Formulaire({ titre, onFermer, ...props }) {
+  return (
     <Modale titre={titre} onFermer={onFermer}>
-      <form onSubmit={envoyer} noValidate>
-        <Message type="erreur">{erreur.message}</Message>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {champs.map(({ name, defaut, large, ...props }) => (
-            <Champ key={name} name={name} {...props} className={large ? 'sm:col-span-2' : ''}
-              value={valeurs[name]} erreur={erreur.champs[name]}
-              onChange={(e) => setValeurs({ ...valeurs, [name]: e.target.value })} />
-          ))}
-        </div>
+      <CorpsFormulaire {...props} boutons={(envoi) => (
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className="bouton-neutre" onClick={onFermer}>Annuler</button>
           <button type="submit" className="bouton-principal" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
         </div>
-      </form>
+      )} />
     </Modale>
   )
 }
