@@ -1,12 +1,11 @@
 import { Lock, LockOpen, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import api from '../api/client'
+import { Vignette } from '../components/Image'
 import PageFiches from '../components/PageFiches'
 import { Pastille } from '../components/ui'
 import { useAuth } from '../context/useAuth'
-import { accorder, dernierAcces, jourDe } from '../format'
-
-const initiales = (nom) => nom.split(/\s+/).slice(0, 2).map((mot) => mot[0]).join('').toUpperCase()
+import { accorder, dernierAcces, jourDe, ROLES } from '../format'
 
 export default function Utilisateurs() {
   const { user, rafraichirUtilisateur } = useAuth()
@@ -31,8 +30,9 @@ export default function Utilisateurs() {
   return (
     <PageFiches
       titre="Gestion des utilisateurs"
-      sousTitre="Administrateurs et magasiniers autorisés à accéder à GesStock"
+      sousTitre="Administrateurs, magasiniers et comptables autorisés à accéder à GesStock"
       url="/users"
+      image={{ rond: true }}
       nomDe={(u) => u.name}
       recherche="Rechercher un utilisateur"
       supprimable={false}
@@ -46,12 +46,12 @@ export default function Utilisateurs() {
       colonnes={[
         ['Utilisateur', (u) => (
           <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-sm font-semibold text-blue-800" aria-hidden="true">{initiales(u.name)}</span>
+            <Vignette src={u.image_url} nom={u.name} rond />
             <p><strong className="font-semibold">{u.name}</strong> <span className="block text-xs text-doux">Créé le {jourDe(u.created_at)}</span></p>
           </div>
         )],
         ['Adresse e-mail', (u) => u.email],
-        ['Rôle', (u) => (u.role === 'admin' ? <Pastille ton="bleu">Administrateur</Pastille> : <Pastille ton="violet">Magasinier</Pastille>)],
+        ['Rôle', (u) => <Pastille ton={{ admin: 'bleu', magasinier: 'violet', comptable: 'vert' }[u.role]}>{ROLES[u.role]}</Pastille>],
         ['Statut du compte', (u, outils) => (
           <div className="flex items-center gap-2">
             <button type="button" role="switch" aria-checked={u.actif} aria-label={`Compte de ${u.name} actif`}
@@ -73,9 +73,10 @@ export default function Utilisateurs() {
         )
       }}
       resume={({ donnees: { stats } }) => [
-        accorder(stats.admins + stats.magasiniers, 'utilisateur'),
+        accorder(stats.admins + stats.magasiniers + stats.comptables, 'utilisateur'),
         accorder(stats.admins, 'administrateur'),
         accorder(stats.magasiniers, 'magasinier'),
+        accorder(stats.comptables, 'comptable'),
       ].join(' • ')}
       bas={(
         <div className="panneau mt-6 ml-auto flex max-w-sm gap-3 p-4">
@@ -88,7 +89,7 @@ export default function Utilisateurs() {
         { name: 'name', label: 'Nom', required: true },
         { name: 'email', label: 'E-mail', type: 'email', required: true },
         { name: 'password', label: u ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe', type: 'password', required: !u, autoComplete: 'new-password' },
-        { name: 'role', label: 'Rôle', defaut: 'magasinier', options: [['magasinier', 'Magasinier'], ['admin', 'Administrateur']] },
+        { name: 'role', label: 'Rôle', defaut: 'magasinier', options: [['magasinier', 'Magasinier'], ['comptable', 'Comptable'], ['admin', 'Administrateur']] },
         { name: 'actif', label: 'Compte', defaut: 1, options: [[1, 'Actif'], [0, 'Désactivé']] },
       ]}
     />

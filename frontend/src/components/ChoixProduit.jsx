@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import useApi from '../api/useApi'
 import { avecUnite } from '../format'
+import { Vignette } from './Image'
 import { ErreurChamp } from './ui'
 
 /**
@@ -69,7 +70,10 @@ export default function ChoixProduit({ label, produit, onChange, erreur, require
               <li key={p.id} id={`${id}-${p.id}`} role="option" aria-selected={i === actif}
                 onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActif(i)} onClick={() => choisir(p)}
                 className={`flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 ${i === actif ? 'bg-slate-100' : ''}`}>
-                <span>{p.nom} <span className="block text-xs text-doux">{p.sku}</span></span>
+                <span className="flex items-center gap-2.5">
+                  <Vignette src={p.image_url} nom={p.nom} taille="size-8" />
+                  <span>{p.nom} <span className="block text-xs text-doux">{p.sku}</span></span>
+                </span>
                 <span className="shrink-0 text-xs text-doux tabular-nums">{avecUnite(p.quantite_stock, p.unite)}</span>
               </li>
             ))}

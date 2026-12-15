@@ -2,6 +2,7 @@ import { History, PackageCheck, Truck } from 'lucide-react'
 import { useState } from 'react'
 import useApi from '../api/useApi'
 import ListeMouvements from '../components/ListeMouvements'
+import { Vignette } from '../components/Image'
 import PageFiches from '../components/PageFiches'
 import { Modale, Pagination, Pastille, Segments } from '../components/ui'
 import { accorder, nombre } from '../format'
@@ -37,6 +38,7 @@ export default function Fournisseurs() {
         titre="Gestion des fournisseurs"
         sousTitre="Annuaire des fournisseurs et historique des approvisionnements"
         url="/fournisseurs"
+        image={{}}
         recherche="Rechercher un fournisseur"
         libelles={{ ajouter: 'Ajouter un fournisseur', enregistre: 'Fournisseur enregistré.', supprime: 'Fournisseur supprimé.', vide: 'Aucun fournisseur trouvé.' }}
         blocage={(f) => f.mouvements_count > 0 && 'possède des mouvements'}
@@ -53,9 +55,13 @@ export default function Fournisseurs() {
           </>
         )}
         colonnes={[
-          ['Raison sociale', (f) => <><strong className="font-semibold">{f.nom}</strong> <span className="block text-xs text-doux">{f.adresse}</span></>],
-          ['Contact', (f) => f.contact ?? '—'],
-          ['Téléphone', (f) => f.telephone, 'whitespace-nowrap tabular-nums'],
+          ['Raison sociale', (f) => (
+            <div className="flex items-center gap-3">
+              <Vignette src={f.image_url} nom={f.nom} />
+              <p className="min-w-40"><strong className="font-semibold">{f.nom}</strong> <span className="block text-xs text-doux">{f.adresse}</span></p>
+            </div>
+          )],
+          ['Contact', (f) => <>{f.contact ?? '—'}<span className="block text-xs whitespace-nowrap text-doux tabular-nums">{f.telephone}</span></>],
           ['E-mail', (f) => f.email ?? '—'],
           ['Ville', (f) => f.ville ?? '—'],
           ['Mouvements', (f) => <Pastille ton={f.mouvements_count ? 'vert' : 'gris'}>{accorder(f.mouvements_count, 'entrée')}</Pastille>],

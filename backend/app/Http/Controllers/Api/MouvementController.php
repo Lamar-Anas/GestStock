@@ -46,11 +46,11 @@ class MouvementController extends Controller
     public function export(Request $request)
     {
         return $this->csv('mouvements', [
-            'N°', 'Date', 'Type', 'Référence', 'Produit', 'Quantité', 'Unité', 'Prix unitaire',
+            'N°', 'Date', 'Type', 'Référence', 'Produit', 'Quantité', 'Unité', 'Coût unitaire', 'Prix de vente',
             'Motif', 'Fournisseur', 'Bon', 'Saisi par',
         ], $this->filtrer($request)->lazy()->map(fn ($m) => [
             $m->id, $m->date_mouvement, $m->type, $m->produit->sku, $m->produit->nom, $m->quantite, $m->produit->unite,
-            $m->prix_unitaire, $m->motif, $m->fournisseur?->nom, $m->reference_bon, $m->user->name,
+            $m->prix_unitaire, $m->prix_vente, $m->motif, $m->fournisseur?->nom, $m->reference_bon, $m->user->name,
         ]));
     }
 

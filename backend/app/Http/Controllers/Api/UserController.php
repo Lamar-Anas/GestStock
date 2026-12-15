@@ -18,6 +18,7 @@ class UserController extends Controller
         return UserResource::collection($this->lister($query, $request))->additional(['stats' => [
             'admins' => User::where('role', 'admin')->count(),
             'magasiniers' => User::where('role', 'magasinier')->count(),
+            'comptables' => User::where('role', 'comptable')->count(),
         ]]);
     }
 

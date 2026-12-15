@@ -5,7 +5,7 @@ import { useAuth } from '../context/useAuth'
 
 export default function Alertes() {
   const { donnees, erreur } = useApi('/alertes')
-  const { estAdmin } = useAuth()
+  const { estAdmin, peutStock } = useAuth()
   const naviguer = useNavigate()
   const compter = (etat) => donnees.data.filter((p) => p.etat === etat).length
   return (
@@ -23,11 +23,11 @@ export default function Alertes() {
               ['État', (p) => <BadgeEtat etat={p.etat} />],
               ['Stock restant', (p) => <Niveau produit={p} />],
               ["Seuil d'alerte", (p) => p.seuil_alerte, 'tabular-nums'],
-              ['Actions', (p) => (
+              ...(!peutStock ? [] : [['Actions', (p) => (
                 <button type="button" className="bouton-petit" onClick={() => naviguer('/mouvements', { state: { produit_id: p.id, type: 'entree' } })}>
                   Réapprovisionner
                 </button>
-              )],
+              )]]),
             ]} />
         </section>
       </div>

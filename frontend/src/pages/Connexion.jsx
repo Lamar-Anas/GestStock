@@ -1,7 +1,7 @@
-import { ArrowRight, Eye, EyeOff, Mail, PackageOpen } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Mail, PackageOpen } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { lireErreur } from '../api/client'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import api, { lireErreur } from '../api/client'
 import { Champ, Message } from '../components/ui'
 import { useAuth } from '../context/useAuth'
 
@@ -37,30 +37,8 @@ function Plan() {
   )
 }
 
-export default function Connexion() {
-  const { user, pret, connecter } = useAuth()
-  const [valeurs, setValeurs] = useState({ email: '', password: '' })
-  const [souvenir, setSouvenir] = useState(false)
-  const [visible, setVisible] = useState(false)
-  const [oubli, setOubli] = useState(false)
-  const [erreur, setErreur] = useState({ message: '', champs: {} })
-  const [envoi, setEnvoi] = useState(false)
-
-  if (pret && user) return <Navigate to="/" replace />
-
-  const changer = (e) => setValeurs({ ...valeurs, [e.target.name]: e.target.value })
-  const envoyer = async (e) => {
-    e.preventDefault()
-    setEnvoi(true)
-    try {
-      await connecter(valeurs, souvenir)
-    } catch (err) {
-      setErreur(lireErreur(err))
-      setEnvoi(false)
-    }
-  }
-  const Oeil = visible ? EyeOff : Eye
-
+/** Fond d'entrepôt à gauche, carte à droite : commun à la connexion et au nouveau mot de passe. */
+function Cadre({ onSubmit, sousTitre, children }) {
   return (
     <main className="grid min-h-screen lg:grid-cols-[3fr_5fr]">
       <div className="relative hidden overflow-hidden bg-linear-to-br from-nuit via-[#172554] to-[#1e3a8a] lg:grid lg:place-items-center">
@@ -73,41 +51,171 @@ export default function Connexion() {
       </div>
 
       <div className="grid place-items-center p-4">
-        <form onSubmit={envoyer} noValidate className="w-full max-w-[30rem] rounded-2xl border border-trait bg-surface p-6 shadow-xl shadow-black/10 sm:p-9">
+        <form onSubmit={onSubmit} noValidate className="w-full max-w-[30rem] rounded-2xl border border-trait bg-surface p-6 shadow-xl shadow-black/10 sm:p-9">
           <div className="mb-6 border-b border-trait pb-6 text-center">
             <h1 className="text-3xl font-bold tracking-tight">GesStock</h1>
-            <p className="mt-1 text-doux">Connectez-vous à votre espace de gestion</p>
+            <p className="mt-1 text-doux">{sousTitre}</p>
           </div>
-          {erreur.message
-            ? <Message type="erreur">{erreur.message}</Message>
-            : <p className="mb-5 rounded-lg border border-l-4 border-trait border-l-connexion bg-slate-50 px-4 py-3 text-sm font-medium">Veuillez entrer vos identifiants pour accéder au stock</p>}
-          <div className="space-y-4">
-            <Champ label="Adresse e-mail" name="email" type="email" autoComplete="username" autoFocus required icone={Mail}
-              placeholder="exemple@gesstock.ma" value={valeurs.email} onChange={changer} erreur={erreur.champs.email} />
-            <Champ label="Mot de passe" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password" required
-              value={valeurs.password} onChange={changer} erreur={erreur.champs.password}
-              suffixe={(
-                <button type="button" className="grid w-10 place-items-center rounded-lg text-slate-500 hover:text-encre" onClick={() => setVisible(!visible)}
-                  aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}><Oeil className="size-4" aria-hidden="true" /></button>
-              )} />
-          </div>
-          <div className="my-4 flex flex-wrap items-center justify-between gap-x-4 text-sm">
-            <label className="flex min-h-9 cursor-pointer items-center gap-2">
-              <input type="checkbox" className="size-4 accent-connexion" checked={souvenir} onChange={(e) => setSouvenir(e.target.checked)} />
-              Se souvenir de moi
-            </label>
-            <button type="button" aria-expanded={oubli} className="min-h-9 text-connexion hover:underline" onClick={() => setOubli(!oubli)}>Mot de passe oublié ?</button>
-          </div>
-          {oubli && (
-            <p role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-              Demandez à un administrateur de définir un nouveau mot de passe : page Utilisateurs, bouton Modifier de votre compte.
-            </p>
-          )}
-          <button type="submit" className="bouton-principal min-h-11 w-full !bg-connexion hover:!brightness-90" disabled={envoi}>
-            {envoi ? 'Connexion…' : <>Se connecter à GesStock<ArrowRight className="size-4" aria-hidden="true" /></>}
-          </button>
+          {children}
         </form>
       </div>
     </main>
+  )
+}
+
+function ChampMotDePasse({ visible, onBasculer, ...props }) {
+  const Oeil = visible ? EyeOff : Eye
+  return (
+    <Champ type={visible ? 'text' : 'password'} required {...props}
+      suffixe={(
+        <button type="button" className="grid w-10 place-items-center rounded-lg text-slate-500 hover:text-encre" onClick={onBasculer}
+          aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}><Oeil className="size-4" aria-hidden="true" /></button>
+      )} />
+  )
+}
+
+const bandeau = (texte) => (
+  <p className="mb-5 rounded-lg border border-l-4 border-trait border-l-connexion bg-slate-50 px-4 py-3 text-sm font-medium">{texte}</p>
+)
+
+/** Demande du lien : la réponse est la même que l'adresse existe ou non. */
+function Oubli({ email, onRetour }) {
+  const [valeur, setValeur] = useState(email)
+  const [erreur, setErreur] = useState({ message: '', champs: {} })
+  const [envoye, setEnvoye] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+
+  const envoyer = async (e) => {
+    e.preventDefault()
+    setEnvoi(true)
+    try {
+      const { data } = await api.post('/mot-de-passe/oubli', { email: valeur })
+      setErreur({ message: '', champs: {} })
+      setEnvoye(data.message)
+    } catch (err) {
+      setErreur(lireErreur(err))
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Cadre onSubmit={envoyer} sousTitre="Mot de passe oublié">
+      {erreur.message ? <Message type="erreur">{erreur.message}</Message>
+        : envoye ? <Message>{envoye}</Message>
+          : bandeau('Saisissez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.')}
+      <Champ label="Adresse e-mail" name="email" type="email" autoComplete="username" autoFocus required icone={Mail}
+        placeholder="exemple@gesstock.ma" value={valeur} onChange={(e) => setValeur(e.target.value)} erreur={erreur.champs.email} />
+      <button type="submit" className="bouton-principal mt-5 min-h-11 w-full !bg-connexion hover:!brightness-90" disabled={envoi}>
+        {envoi ? 'Envoi…' : envoye ? 'Renvoyer le lien' : 'Recevoir le lien'}
+      </button>
+      <button type="button" className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 text-sm text-connexion hover:underline" onClick={onRetour}>
+        <ArrowLeft className="size-4" aria-hidden="true" />Retour à la connexion
+      </button>
+    </Cadre>
+  )
+}
+
+/** Page ouverte depuis le lien de l'e-mail : /reinitialisation?token=…&email=… */
+export function Reinitialisation() {
+  const [params] = useSearchParams()
+  const [valeurs, setValeurs] = useState({ password: '', password_confirmation: '' })
+  const [visible, setVisible] = useState(false)
+  const [erreur, setErreur] = useState({ message: '', champs: {} })
+  const [fait, setFait] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const token = params.get('token')
+  const email = params.get('email')
+
+  const changer = (e) => setValeurs({ ...valeurs, [e.target.name]: e.target.value })
+  const envoyer = async (e) => {
+    e.preventDefault()
+    setEnvoi(true)
+    try {
+      const { data } = await api.post('/mot-de-passe/reinitialisation', { token, email, ...valeurs })
+      setFait(data.message)
+    } catch (err) {
+      setErreur(lireErreur(err))
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  if (!token || !email || fait) {
+    return (
+      <Cadre sousTitre="Nouveau mot de passe" onSubmit={(e) => e.preventDefault()}>
+        {fait ? <Message>{fait}</Message> : <Message type="erreur">Ce lien est incomplet. Demandez un nouvel e-mail depuis l'écran de connexion.</Message>}
+        <Link to="/connexion" className="bouton-principal min-h-11 w-full !bg-connexion hover:!brightness-90">
+          Aller à la connexion<ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </Cadre>
+    )
+  }
+
+  return (
+    <Cadre onSubmit={envoyer} sousTitre="Nouveau mot de passe">
+      {erreur.message
+        ? <Message type="erreur">{erreur.champs.token ? "Ce lien n'est plus valable : il a expiré (60 minutes) ou a déjà servi." : erreur.message}</Message>
+        : bandeau(`Compte : ${email}`)}
+      <div className="space-y-4">
+        <ChampMotDePasse label="Nouveau mot de passe" name="password" autoComplete="new-password" autoFocus minLength={8}
+          placeholder="8 caractères au moins" value={valeurs.password} onChange={changer} erreur={erreur.champs.password}
+          visible={visible} onBasculer={() => setVisible(!visible)} />
+        <ChampMotDePasse label="Confirmer le mot de passe" name="password_confirmation" autoComplete="new-password"
+          value={valeurs.password_confirmation} onChange={changer} visible={visible} onBasculer={() => setVisible(!visible)} />
+      </div>
+      {erreur.champs.token && <p className="mt-4 text-sm"><Link to="/connexion?oubli=1" className="text-connexion hover:underline">Demander un nouveau lien</Link></p>}
+      <button type="submit" className="bouton-principal mt-5 min-h-11 w-full !bg-connexion hover:!brightness-90" disabled={envoi}>
+        {envoi ? 'Enregistrement…' : 'Enregistrer le mot de passe'}
+      </button>
+    </Cadre>
+  )
+}
+
+export default function Connexion() {
+  const { user, pret, connecter } = useAuth()
+  const [params] = useSearchParams()
+  const [valeurs, setValeurs] = useState({ email: '', password: '' })
+  const [souvenir, setSouvenir] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [oubli, setOubli] = useState(params.has('oubli'))
+  const [erreur, setErreur] = useState({ message: '', champs: {} })
+  const [envoi, setEnvoi] = useState(false)
+
+  if (pret && user) return <Navigate to="/" replace />
+  if (oubli) return <Oubli email={valeurs.email} onRetour={() => setOubli(false)} />
+
+  const changer = (e) => setValeurs({ ...valeurs, [e.target.name]: e.target.value })
+  const envoyer = async (e) => {
+    e.preventDefault()
+    setEnvoi(true)
+    try {
+      await connecter(valeurs, souvenir)
+    } catch (err) {
+      setErreur(lireErreur(err))
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Cadre onSubmit={envoyer} sousTitre="Connectez-vous à votre espace de gestion">
+      {erreur.message ? <Message type="erreur">{erreur.message}</Message> : bandeau('Veuillez entrer vos identifiants pour accéder au stock')}
+      <div className="space-y-4">
+        <Champ label="Adresse e-mail" name="email" type="email" autoComplete="username" autoFocus required icone={Mail}
+          placeholder="exemple@gesstock.ma" value={valeurs.email} onChange={changer} erreur={erreur.champs.email} />
+        <ChampMotDePasse label="Mot de passe" name="password" autoComplete="current-password"
+          value={valeurs.password} onChange={changer} erreur={erreur.champs.password} visible={visible} onBasculer={() => setVisible(!visible)} />
+      </div>
+      <div className="my-4 flex flex-wrap items-center justify-between gap-x-4 text-sm">
+        <label className="flex min-h-9 cursor-pointer items-center gap-2">
+          <input type="checkbox" className="size-4 accent-connexion" checked={souvenir} onChange={(e) => setSouvenir(e.target.checked)} />
+          Se souvenir de moi
+        </label>
+        <button type="button" className="min-h-9 text-connexion hover:underline" onClick={() => setOubli(true)}>Mot de passe oublié ?</button>
+      </div>
+      <button type="submit" className="bouton-principal min-h-11 w-full !bg-connexion hover:!brightness-90" disabled={envoi}>
+        {envoi ? 'Connexion…' : <>Se connecter à GesStock<ArrowRight className="size-4" aria-hidden="true" /></>}
+      </button>
+    </Cadre>
   )
 }

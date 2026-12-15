@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Journalise;
 use Illuminate\Database\Eloquent\Model;
 
 class Commande extends Model
 {
+    use Journalise;
+
     protected $fillable = ['fournisseur_id', 'user_id', 'statut', 'date_commande', 'date_reception'];
 
     protected $attributes = ['statut' => 'en_cours'];

@@ -27,7 +27,7 @@ const SANS_ERREUR = { message: '', champs: {} }
 
 const vierge = (type, produit_id = '') => ({
   type, produit_id, quantite: '', date_mouvement: aujourdhui(),
-  motif: MOTIFS[type][0][0], precision: '', prix_unitaire: '', fournisseur_id: '', reference_bon: '',
+  motif: MOTIFS[type][0][0], precision: '', prix_unitaire: '', prix_vente: '', fournisseur_id: '', reference_bon: '',
 })
 
 function ChoixType({ valeur, onChange }) {
@@ -58,6 +58,7 @@ function Saisie({ fournisseurs, initial, onEnregistre }) {
   const entree = v.type === 'entree'
   const correction = v.motif === 'correction'
   const livraison = entree && !correction
+  const vente = !entree && v.motif === 'vente'
   // Relu depuis l'API pour afficher le stock du moment ; en attendant, la ligne choisie suffit.
   const [choisi, setChoisi] = useState(null)
   const fiche = useApi(v.produit_id ? `/produits/${v.produit_id}` : null)
@@ -84,7 +85,7 @@ function Saisie({ fournisseurs, initial, onEnregistre }) {
     setEnvoi(true)
     setSucces('')
     try {
-      const { data: { data: enregistre } } = await api.post('/mouvements', { ...v, prix_unitaire: livraison ? v.prix_unitaire : '' })
+      const { data: { data: enregistre } } = await api.post('/mouvements', { ...v, prix_unitaire: livraison ? v.prix_unitaire : '', prix_vente: vente ? v.prix_vente : '' })
       setErreur(SANS_ERREUR)
       setSucces(`${entree ? 'Entrée' : 'Sortie'} de ${avecUnite(enregistre.quantite, enregistre.produit.unite)} enregistrée pour « ${enregistre.produit.nom} ».`)
       setChoisi(null)
@@ -127,6 +128,10 @@ function Saisie({ fournisseurs, initial, onEnregistre }) {
           <Champ label="Prix d'achat unitaire (DH)" type="number" min="0" step="0.01" {...champ('prix_unitaire')}
             placeholder={produit ? `Prix de la fiche : ${produit.prix_achat}` : 'Prix de la fiche par défaut'} />
         )}
+        {vente && (
+          <Champ label="Prix de vente unitaire (DH)" type="number" min="0" step="0.01" {...champ('prix_vente')}
+            placeholder={produit ? `Prix de la fiche : ${produit.prix_vente}` : 'Prix de la fiche par défaut'} />
+        )}
         {correction && <Champ label="Raison de la correction" required className="sm:col-span-2 lg:col-span-3" {...champ('precision')} />}
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
@@ -146,7 +151,7 @@ function Saisie({ fournisseurs, initial, onEnregistre }) {
 
 export default function Mouvements() {
   const { state } = useLocation()
-  const { rafraichirAlertes } = useAuth()
+  const { rafraichirAlertes, peutStock } = useAuth()
   const [filtres, setFiltres] = useState({ page: 1 })
   const [bon, setBon] = useState(null)
   const [produitFiltre, setProduitFiltre] = useState(null)
@@ -162,7 +167,7 @@ export default function Mouvements() {
 
   return (
     <>
-      <Entete titre="Mouvements de stock" sousTitre="Enregistrer les entrées et sorties de marchandises • Historique des opérations">
+      <Entete titre="Mouvements de stock" sousTitre={peutStock ? 'Enregistrer les entrées et sorties de marchandises • Historique des opérations' : 'Historique des entrées et sorties de marchandises'}>
         {jour && (
           <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm tabular-nums">
             Aujourd'hui : <strong className="font-semibold text-entree">+{accorder(jour.entrees, 'entrée')}</strong>
@@ -173,8 +178,10 @@ export default function Mouvements() {
       </Entete>
 
       <div className="contenu">
-        <Saisie fournisseurs={listeFournisseurs} initial={state}
-          onEnregistre={() => { historique.recharger(); rafraichirAlertes() }} />
+        {peutStock && (
+          <Saisie fournisseurs={listeFournisseurs} initial={state}
+            onEnregistre={() => { historique.recharger(); rafraichirAlertes() }} />
+        )}
 
         <section className="panneau">
           <div className="p-5">

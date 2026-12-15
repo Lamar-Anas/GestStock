@@ -14,7 +14,7 @@ class UserRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users')->ignore($this->route('user'))],
             'password' => [$this->isMethod('POST') ? 'required' : 'nullable', 'string', 'min:8', 'max:72'],
-            'role' => ['required', 'in:admin,magasinier'],
+            'role' => ['required', Rule::in(\App\Models\User::ROLES)],
             'actif' => ['required', 'boolean'],
         ];
     }

@@ -182,7 +182,7 @@ function PropositionsAdmin({ version, onCree }) {
 }
 
 export default function Commandes() {
-  const { estAdmin, rafraichirAlertes } = useAuth()
+  const { estAdmin, peutStock, rafraichirAlertes } = useAuth()
   const [params, setParams] = useState({ statut: '', page: 1 })
   const [version, setVersion] = useState(0)
   const [succes, setSucces] = useState('')
@@ -220,7 +220,7 @@ export default function Commandes() {
               ['Statut', (c) => <Pastille ton={STATUTS[c.statut][1]}>{STATUTS[c.statut][0]}</Pastille>],
               ['Actions', (c) => (
                 <div className="flex gap-2">
-                  {c.statut === 'en_cours' && <button type="button" className="bouton-petit" onClick={() => ouvrir('reception', c)}><PackageCheck className="size-3.5" aria-hidden="true" />Réceptionner</button>}
+                  {c.statut === 'en_cours' && peutStock && <button type="button" className="bouton-petit" onClick={() => ouvrir('reception', c)}><PackageCheck className="size-3.5" aria-hidden="true" />Réceptionner</button>}
                   <button type="button" className="bouton-petit" onClick={() => setBon(c)}><Printer className="size-3.5" aria-hidden="true" />Imprimer</button>
                   {c.statut === 'en_cours' && estAdmin && <button type="button" className="bouton-petit !text-rupture" onClick={() => ouvrir('annulation', c)}><Ban className="size-3.5" aria-hidden="true" />Annuler</button>}
                 </div>

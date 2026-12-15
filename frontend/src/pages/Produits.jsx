@@ -1,6 +1,7 @@
 import useApi from '../api/useApi'
 import BoutonExport from '../components/BoutonExport'
 import EtatStock from '../components/EtatStock'
+import { Vignette } from '../components/Image'
 import PageFiches from '../components/PageFiches'
 import { BadgeEtat, Pastille } from '../components/ui'
 import { useAuth } from '../context/useAuth'
@@ -20,6 +21,7 @@ export default function Produits() {
       titre="Gestion des produits"
       sousTitre="Catalogue des articles, prix et niveaux de stock"
       url="/produits"
+      image={{}}
       recherche="Rechercher un produit"
       libelles={{ ajouter: 'Ajouter un produit', enregistre: 'Produit enregistré.', supprime: 'Produit supprimé.', vide: 'Aucun produit trouvé.' }}
       apresChangement={rafraichirAlertes}
@@ -52,7 +54,12 @@ export default function Produits() {
       )}
       colonnes={[
         ['Référence', (p) => p.sku, 'whitespace-nowrap'],
-        ['Produit', (p) => <><strong className="font-semibold">{p.nom}</strong> <span className="block text-xs text-doux">{p.categorie} • {p.unite}</span></>],
+        ['Produit', (p) => (
+          <div className="flex items-center gap-3">
+            <Vignette src={p.image_url} nom={p.nom} taille="size-11" />
+            <p className="min-w-36"><strong className="font-semibold">{p.nom}</strong> <span className="block text-xs text-doux">{p.categorie} • {p.unite}</span></p>
+          </div>
+        )],
         ["Prix d'achat", (p) => <>{dirhams(p.prix_achat)}<span className="block text-xs text-doux">moyen : {dirhams(p.cout_moyen)}</span></>, 'nombre'],
         ['Prix de vente', (p) => dirhams(p.prix_vente), 'nombre'],
         ['Stock actuel', (p) => avecUnite(p.quantite_stock, p.unite), 'nombre font-semibold'],

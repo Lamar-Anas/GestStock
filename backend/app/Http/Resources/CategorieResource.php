@@ -12,6 +12,7 @@ class CategorieResource extends JsonResource
         return [
             'id' => $this->id,
             'nom' => $this->nom,
+            'image_url' => $this->imageUrl(),
             'description' => $this->description,
             'created_at' => $this->created_at?->toIso8601String(),
             'produits_count' => $this->whenCounted('produits'),

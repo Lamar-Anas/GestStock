@@ -47,6 +47,7 @@ Ouvrir http://localhost:5173.
 | --- | --- | --- |
 | admin@gesstock.test | password | Administrateur |
 | magasinier@gesstock.test | password | Magasinier |
+| comptable@gesstock.test | password | Comptable |
 
 Remettre les données de démonstration à zéro (efface toutes les données de la base `gesstock`) :
 
@@ -77,7 +78,51 @@ Cette configuration n'a pas encore été exécutée : Docker n'était pas instal
 
 Application : http://localhost:8080. Boîte de réception de test pour les alertes : http://localhost:8025.
 
-## Alertes par e-mail
+## Images des fiches
+
+Produits, catégories, fournisseurs et utilisateurs peuvent avoir une image (JPG, PNG ou WebP,
+2 Mo au plus), ajoutée, changée ou retirée par l'administrateur dans la fenêtre « Modifier ».
+Les fichiers sont dans `backend/storage/app/public` et servis par l'API (`/api/images/...`) :
+aucune commande `storage:link` n'est nécessaire. Les illustrations de démonstration sont dans
+`backend/database/seeders/images` et sont copiées par `php artisan migrate:fresh --seed`.
+
+## Les trois rôles
+
+| Rôle | Peut faire |
+| --- | --- |
+| Administrateur | Tout : fiches, comptes, commandes, comptabilité, clôtures, journal des actions, erreurs |
+| Magasinier | Entrées et sorties de stock, inventaire, réception des commandes, consultation |
+| Comptable | Comptabilité et clôtures ; consultation du reste, sans jamais modifier le stock |
+
+La page **Comptabilité** donne, pour une période : valeur du stock, chiffre d'affaires, marge brute,
+achats, pertes, écarts d'inventaire, rotation du stock et commandes en cours, avec un graphique par
+mois, des tableaux par catégorie, fournisseur et produit (classement ABC, produits dormants),
+un export CSV et l'impression de l'état de valorisation.
+
+**Clôture mensuelle** : la valeur du stock à la fin du mois est figée et plus aucun mouvement ne
+peut être daté dans ce mois. Seul un administrateur peut rouvrir le dernier mois clôturé.
+
+**Journal des actions** (administrateur) : créations, modifications et suppressions de fiches,
+comptes, commandes et clôtures, avec l'auteur et l'ancienne et la nouvelle valeur.
+
+## E-mails : alertes et mot de passe oublié
+
+**Mot de passe oublié** : depuis l'écran de connexion, l'utilisateur reçoit un lien valable
+60 minutes, utilisable une seule fois. Après le changement, ses autres sessions sont fermées.
+La réponse est la même que l'adresse existe ou non, et un compte désactivé ne reçoit rien.
+
+**Mailtrap** (boîte de test, aucun e-mail ne part vraiment) : créer un compte gratuit, ouvrir
+« Sandbox », puis copier ses identifiants SMTP dans `backend/.env` :
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=identifiant-mailtrap
+MAIL_PASSWORD=mot-de-passe-mailtrap
+```
+
+puis lancer `php artisan config:clear`. Tous les e-mails de l'application arrivent alors dans Mailtrap.
 
 Quand un mouvement fait passer un produit à zéro, un e-mail part aux administrateurs actifs.
 Par défaut (`MAIL_MAILER=log`), il est seulement écrit dans `backend/storage/logs/laravel.log`.
@@ -124,6 +169,7 @@ Ils couvrent les scénarios de recette et les règles de gestion du cahier des c
 | `backend/app/Services/StockService.php` | Seul endroit qui modifie le stock : transaction et verrou |
 | `backend/app/Services/InventaireService.php` | Corrections créées par un inventaire |
 | `backend/app/Services/CommandeService.php` | Propositions, commandes et réceptions |
+| `backend/app/Services/Comptabilite.php` | Indicateurs du comptable et valeur du stock à une date |
 | `backend/app/Console/Commands` | Sauvegarde et restauration |
 | `docker/`, `docker-compose.yml` | Installation avec Docker |
 | `backend/app/Http/Requests` | Validation des données |
@@ -146,7 +192,8 @@ Ils couvrent les scénarios de recette et les règles de gestion du cahier des c
   comptage, la validation est refusée et le produit est à recompter.
 - Commandes : une seule réception par commande. Si la livraison est incomplète, le produit est proposé à nouveau s'il est encore sous son seuil.
 - `users.derniere_connexion` : colonne ajoutée pour afficher le dernier accès sur la page Utilisateurs.
-- « Mot de passe oublié ? » : l'application n'envoie pas d'e-mail ; l'écran invite à demander un nouveau mot de passe à un administrateur.
+- Prix de vente : chaque sortie « vente » garde son prix réel (par défaut, celui de la fiche), pour un
+  chiffre d'affaires et une marge exacts. Les ventes enregistrées avant cet ajout utilisent le prix de la fiche.
 - Bon imprimable : sans référence saisie, il porte le numéro du mouvement (`MVT-0041`).
 
 ## Problèmes fréquents

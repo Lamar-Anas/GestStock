@@ -14,7 +14,7 @@ import { Bulle, Entete, Message, Pagination, Recherche, Tableau } from './ui'
 export default function PageFiches({
   titre, sousTitre, url, libelles, colonnes, champs, nomDe = (e) => e.nom, recherche,
   haut, outilsEntete, barre, entete, resume, lateral, bas,
-  supprimable = true, blocage, actions, onAjouter, apresChangement,
+  supprimable = true, blocage, actions, onAjouter, apresChangement, image,
 }) {
   const { estAdmin } = useAuth()
   const [params, setParams] = useState({ page: 1 })
@@ -25,7 +25,13 @@ export default function PageFiches({
   const filtrer = (nom, valeur) => setParams((p) => ({ ...p, [nom]: valeur, page: 1 }))
   const fermer = () => setFenetre(null)
   const ouvrir = (type, element = null) => { setMessage({ texte: '' }); setFenetre({ type, element }) }
-  const termine = (texte) => { fermer(); setMessage({ type: 'succes', texte }); recharger(); apresChangement?.() }
+  // probleme : la fiche est enregistrée, mais pas son image.
+  const termine = (texte, probleme) => {
+    fermer()
+    setMessage(probleme ? { type: 'erreur', texte: probleme } : { type: 'succes', texte })
+    recharger()
+    apresChangement?.()
+  }
   const echouer = (e) => {
     const { message: texte, champs: details } = lireErreur(e)
     setMessage({ type: 'erreur', texte: Object.values(details)[0] ?? texte })
@@ -86,8 +92,8 @@ export default function PageFiches({
 
       {fenetre?.type === 'fiche' && (
         <Formulaire titre={fenetre.element ? `Modifier « ${nomDe(fenetre.element)} »` : libelles.ajouter}
-          url={url} element={fenetre.element} champs={champs(fenetre.element)} onFermer={fermer}
-          onEnregistre={() => termine(libelles.enregistre)} />
+          url={url} element={fenetre.element} champs={champs(fenetre.element)} onFermer={fermer} image={image}
+          onEnregistre={(probleme) => termine(libelles.enregistre, probleme)} />
       )}
       {fenetre?.type === 'suppression' && (
         <Suppression url={`${url}/${fenetre.element.id}`} nom={nomDe(fenetre.element)} onFermer={fermer}

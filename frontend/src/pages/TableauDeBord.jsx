@@ -39,7 +39,7 @@ function Graphique({ jours, donnees }) {
   )
 }
 
-function Carte({ icone: Icone, teinte, nom, valeur, lien, badge, children }) {
+export function Carte({ icone: Icone, teinte, nom, valeur, lien, badge, children }) {
   return (
     <div className="panneau p-5">
       <span className={`mb-4 grid size-9 place-items-center rounded-lg ${teinte}`}><Icone className="size-5" aria-hidden="true" /></span>

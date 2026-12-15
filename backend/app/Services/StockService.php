@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Cloture;
 use App\Models\MouvementStock;
 use App\Models\Produit;
 use App\Models\User;
@@ -15,6 +16,13 @@ class StockService
 
     public function enregistrer(array $data, User $user): MouvementStock
     {
+        $verrou = Cloture::verrou();
+        if ($verrou && ($data['date_mouvement'] ?? today()->toDateString()) <= $verrou) {
+            throw ValidationException::withMessages([
+                'date_mouvement' => 'Ce mois est clôturé : la date doit être après le '.date('d/m/Y', strtotime($verrou)).'.',
+            ]);
+        }
+
         return DB::transaction(function () use ($data, $user) {
             // La ligne reste verrouillée jusqu'à la fin de la transaction :
             // deux sorties simultanées ne peuvent pas rendre le stock négatif.
@@ -31,7 +39,12 @@ class StockService
             $prix = $entree ? $this->prixEntree($data, $produit) : $produit->cout_moyen;
             $nouveauStock = $entree ? $stock + $data['quantite'] : $stock - $data['quantite'];
 
-            $mouvement = MouvementStock::create([...$data, 'prix_unitaire' => $prix, 'user_id' => $user->id]);
+            // Une vente garde son prix réel : c'est lui qui donne le chiffre d'affaires et la marge.
+            $prixVente = ! $entree && $data['motif'] === 'vente' ? (float) ($data['prix_vente'] ?? $produit->prix_vente) : null;
+
+            $mouvement = MouvementStock::create([
+                ...$data, 'prix_unitaire' => $prix, 'prix_vente' => $prixVente, 'user_id' => $user->id,
+            ]);
 
             // Une entrée déplace le coût moyen vers son propre prix ; une sortie ne le change pas.
             if ($entree) {

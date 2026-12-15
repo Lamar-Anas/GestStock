@@ -34,6 +34,7 @@ x-api: &api
     MAIL_FROM_NAME: GesStock
   volumes:
     - sauvegardes:/var/www/html/storage/app/private/sauvegardes
+    - images:/var/www/html/storage/app/public # images envoyées depuis les fiches
 
 services:
   base:
@@ -93,3 +94,4 @@ services:
 volumes:
   donnees:
   sauvegardes:
+  images:

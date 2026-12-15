@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { CorpsFormulaire } from '../components/Formulaire'
+import { Vignette } from '../components/Image'
 import PageFiches from '../components/PageFiches'
 import { Pastille } from '../components/ui'
 import { accorder, jourDe } from '../format'
@@ -19,9 +20,10 @@ export default function Categories() {
       titre="Gestion des catégories"
       sousTitre="Organisez vos produits par familles et rayons"
       url="/categories"
+      image={{}}
       recherche="Rechercher une catégorie"
       libelles={{ ajouter: 'Ajouter une catégorie', enregistre: 'Catégorie enregistrée.', supprime: 'Catégorie supprimée.', vide: 'Aucune catégorie trouvée.' }}
-      onAjouter={() => creation.current.querySelector('input').focus()}
+      onAjouter={() => creation.current.querySelector('input[name=nom]').focus()}
       blocage={(c) => c.produits_count > 0 && 'contient des produits'}
       entete={({ donnees }) => (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
@@ -30,7 +32,12 @@ export default function Categories() {
         </div>
       )}
       colonnes={[
-        ['Nom', (c) => <><strong className="font-semibold">{c.nom}</strong> <span className="block text-doux">{c.description}</span></>],
+        ['Nom', (c) => (
+          <div className="flex items-center gap-3">
+            <Vignette src={c.image_url} nom={c.nom} taille="size-11" />
+            <p><strong className="font-semibold">{c.nom}</strong> <span className="block text-doux">{c.description}</span></p>
+          </div>
+        )],
         ['Produits associés', (c) => <Pastille>{accorder(c.produits_count, 'produit')}</Pastille>],
         ['Date de création', (c) => jourDe(c.created_at), 'tabular-nums'],
       ]}
@@ -38,8 +45,8 @@ export default function Categories() {
       lateral={({ termine }) => (
         <section ref={creation} className="panneau self-start p-5">
           <h2 className="mb-4 text-base font-semibold">Créer une catégorie</h2>
-          <CorpsFormulaire key={creees} url="/categories" champs={CHAMPS}
-            onEnregistre={() => { setCreees(creees + 1); termine('Catégorie ajoutée.') }}
+          <CorpsFormulaire key={creees} url="/categories" champs={CHAMPS} image={{}}
+            onEnregistre={(probleme) => { setCreees(creees + 1); termine('Catégorie ajoutée.', probleme) }}
             boutons={(envoi) => (
               <button type="submit" className="bouton-degrade mt-5 w-full" disabled={envoi}>
                 <Plus className="size-4" aria-hidden="true" />Ajouter la catégorie

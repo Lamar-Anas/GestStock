@@ -35,5 +35,18 @@ export const dernierAcces = (horodatage) => {
   return `${jour} à ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
 }
 
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+/** '2026-11' → 'novembre 2026' */
+export const moisFr = (cle) => `${MOIS[Number(cle.slice(5, 7)) - 1]} ${cle.slice(0, 4)}`
+
+/** Horodatage → '15/12/2026 à 14:05' */
+export const dateHeure = (horodatage) => `${jourDe(horodatage)} à ${new Date(horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+
+/** Pourcentage français : 42,5 % */
+export const pourcent = (n) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n)} %`
+
+export const ROLES = { admin: 'Administrateur', magasinier: 'Magasinier', comptable: 'Comptable' }
+
 /** Numéro affiché sur le bon : la référence saisie, sinon le numéro du mouvement. */
 export const referenceDe = (m) => m.reference_bon || `MVT-${String(m.id).padStart(4, '0')}`

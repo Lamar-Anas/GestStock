@@ -4,11 +4,19 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\AvecImage;
+use App\Models\Concerns\Journalise;
 use Illuminate\Database\Eloquent\Model;
 
 class Produit extends Model
 {
-    use HasFactory;
+    use HasFactory, AvecImage, Journalise;
+
+    /** Le stock et le coût moyen changent à chaque mouvement : l'historique des mouvements les trace déjà. */
+    public function nonJournalises(): array
+    {
+        return ['quantite_stock', 'cout_moyen'];
+    }
 
     // quantite_stock et cout_moyen sont volontairement absents : seul StockService les modifie (RG-05).
     protected $fillable = [

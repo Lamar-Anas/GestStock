@@ -87,7 +87,7 @@ function Detail({ inventaire, onFermer }) {
 }
 
 export default function Inventaire() {
-  const { user, rafraichirAlertes } = useAuth()
+  const { user, rafraichirAlertes, peutStock } = useAuth()
   const [params, setParams] = useState({ page: 1 })
   const [page, setPage] = useState(1)
   const [saisies, setSaisies] = useBrouillon(`gesstock_inventaire_${user.id}`)
@@ -133,16 +133,20 @@ export default function Inventaire() {
 
   return (
     <>
-      <Entete titre="Inventaire physique" sousTitre="Saisissez les quantités comptées : les corrections de stock sont créées automatiquement">
+      <Entete titre="Inventaire physique" sousTitre={peutStock
+        ? 'Saisissez les quantités comptées : les corrections de stock sont créées automatiquement'
+        : 'Inventaires validés et écarts corrigés'}>
+        {peutStock && <>
         <Recherche texte="Rechercher un produit" onChercher={(texte) => filtrer('search', texte)} />
         <button type="button" className="bouton-principal" disabled={!nombreComptes} onClick={() => { setMessage({ texte: '' }); setFenetre('validation') }}>
           <CircleCheck className="size-4" aria-hidden="true" />Valider l'inventaire
         </button>
+        </>}
       </Entete>
 
       <div className="contenu space-y-6">
         {message.texte && <Message type={message.type}>{message.texte}</Message>}
-        <section className="panneau overflow-hidden">
+        {peutStock && <section className="panneau overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 p-4">
             <select className="champ sm:!w-52" aria-label="Catégorie" value={params.categorie_id ?? ''} onChange={(e) => filtrer('categorie_id', e.target.value)}>
               <option value="">Toutes les catégories</option>
@@ -170,7 +174,7 @@ export default function Inventaire() {
               ['Écart', (p) => (saisies[p.id] ? <Ecart attendu={saisies[p.id].attendu} compte={Number(saisies[p.id].compte)} /> : <span className="text-doux">Non compté</span>)],
             ]} />
           <Pagination meta={produits.donnees?.meta} onPage={(n) => setParams({ ...params, page: n })} />
-        </section>
+        </section>}
 
         <section className="panneau overflow-hidden">
           <h2 className="p-4 text-base font-semibold">Inventaires validés</h2>

@@ -41,7 +41,12 @@ export function AuthProvider({ children }) {
   }
 
   const valeur = {
-    user, pret, estAdmin: user?.role === 'admin', connecter, deconnecter, rafraichirUtilisateur, alertes, rafraichirAlertes,
+    user, pret, connecter,
+    estAdmin: user?.role === 'admin',
+    estComptable: user?.role === 'comptable',
+    // Le comptable consulte tout mais ne change jamais le stock.
+    peutStock: user?.role === 'admin' || user?.role === 'magasinier',
+    voitCompta: user?.role === 'admin' || user?.role === 'comptable', deconnecter, rafraichirUtilisateur, alertes, rafraichirAlertes,
   }
   return <AuthContext.Provider value={valeur}>{children}</AuthContext.Provider>
 }

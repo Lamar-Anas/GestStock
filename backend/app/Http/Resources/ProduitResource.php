@@ -13,6 +13,7 @@ class ProduitResource extends JsonResource
             'id' => $this->id,
             'sku' => $this->sku,
             'nom' => $this->nom,
+            'image_url' => $this->imageUrl(),
             'description' => $this->description,
             'categorie_id' => $this->categorie_id,
             'categorie' => $this->whenLoaded('categorie', fn () => $this->categorie->nom),

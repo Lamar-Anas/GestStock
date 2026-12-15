@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Mail\ReinitialisationMotDePasse;
 use App\Services\AlerteRupture;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +23,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Le lien ouvre l'interface React, qui envoie ensuite le jeton à l'API.
+        ResetPassword::toMailUsing(function ($user, string $token) {
+            $lien = config('cors.allowed_origins')[0].'/reinitialisation?'.http_build_query(['token' => $token, 'email' => $user->email]);
+
+            return (new ReinitialisationMotDePasse($user->name, $lien, (int) config('auth.passwords.users.expire')))->to($user->email);
+        });
     }
 }

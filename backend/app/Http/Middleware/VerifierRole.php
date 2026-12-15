@@ -7,10 +7,12 @@ use Illuminate\Http\Request;
 
 class VerifierRole
 {
-    public function handle(Request $request, Closure $next, string $role)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
-        if ($request->user()->role !== $role) {
-            return response()->json(['message' => "Cette action est réservée à l'administrateur."], 403);
+        if (! in_array($request->user()->role, $roles, true)) {
+            return response()->json(['message' => $roles === ['admin']
+                ? "Cette action est réservée à l'administrateur."
+                : "Votre rôle ne permet pas cette action."], 403);
         }
 
         return $next($request);

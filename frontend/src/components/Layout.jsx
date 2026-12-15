@@ -1,9 +1,11 @@
 import {
-  ArrowLeftRight, Bell, Bug, ClipboardCheck, ClipboardList, House, LogOut, Moon, Package, Sun, Tag, Truck, User, Users,
+  ArrowLeftRight, Bell, Bug, Calculator, ClipboardCheck, ClipboardList, History, House, Lock, LogOut, Moon, Package, Sun, Tag, Truck, User, Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
+import { ROLES } from '../format'
+import { Vignette } from './Image'
 import { basculerTheme, estSombre } from '../theme'
 
 const LIENS = [
@@ -17,7 +19,13 @@ const LIENS = [
   ['/alertes', 'Alertes', Bell],
 ]
 
+const LIENS_COMPTA = [
+  ['/comptabilite', 'Comptabilité', Calculator],
+  ['/clotures', 'Clôtures', Lock],
+]
+
 const LIENS_ADMIN = [
+  ['/journal', 'Journal', History],
   ['/utilisateurs', 'Utilisateurs', Users],
   ['/erreurs', 'Erreurs', Bug],
 ]
@@ -35,8 +43,11 @@ function BoutonTheme() {
 }
 
 export default function Layout() {
-  const { user, estAdmin, deconnecter, alertes } = useAuth()
-  const liens = estAdmin ? [...LIENS, ...LIENS_ADMIN] : LIENS
+  const { user, estAdmin, estComptable, deconnecter, alertes } = useAuth()
+  // Le comptable arrive directement sur ses indicateurs.
+  const liens = estComptable
+    ? [['/', 'Comptabilité', Calculator], ...LIENS.slice(1), ...LIENS_COMPTA.slice(1)]
+    : estAdmin ? [...LIENS, ...LIENS_COMPTA, ...LIENS_ADMIN] : LIENS
 
   return (
     <div className="min-h-screen lg:flex">
@@ -69,9 +80,11 @@ export default function Layout() {
         </nav>
         <div className="flex items-center gap-3 px-3 pb-3 lg:mt-auto lg:block lg:space-y-3 lg:border-t lg:border-white/10 lg:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 lg:border lg:border-white/10 lg:bg-white/5 lg:py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-marque-fonce"><User className="size-5" aria-hidden="true" /></span>
+            {user.image_url
+              ? <Vignette src={user.image_url} nom={user.name} taille="size-9" rond />
+              : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-marque-fonce"><User className="size-5" aria-hidden="true" /></span>}
             <p className="min-w-0 text-sm font-semibold">
-              {estAdmin ? 'Administrateur' : 'Magasinier'}
+              {ROLES[user.role]}
               <span className="block truncate text-xs font-normal text-white/75">{user.name}</span>
             </p>
           </div>
