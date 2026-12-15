@@ -83,8 +83,13 @@ Application : http://localhost:8080. Boîte de réception de test pour les alert
 Produits, catégories, fournisseurs et utilisateurs peuvent avoir une image (JPG, PNG ou WebP,
 2 Mo au plus), ajoutée, changée ou retirée par l'administrateur dans la fenêtre « Modifier ».
 Les fichiers sont dans `backend/storage/app/public` et servis par l'API (`/api/images/...`) :
-aucune commande `storage:link` n'est nécessaire. Les illustrations de démonstration sont dans
-`backend/database/seeders/images` et sont copiées par `php artisan migrate:fresh --seed`.
+aucune commande `storage:link` n'est nécessaire.
+
+Les données de démonstration sont celles d'une **droguerie** : 36 produits en six familles (peinture,
+plomberie, électricité, quincaillerie, entretien, jardinage) et six fournisseurs marocains fictifs.
+Les photos des produits sont des photos libres de Wikimedia Commons ; leurs auteurs et licences sont
+listés dans `backend/database/seeders/images/credits.md`. Elles sont copiées par
+`php artisan migrate:fresh --seed`.
 
 ## Les trois rôles
 
@@ -104,6 +109,15 @@ peut être daté dans ce mois. Seul un administrateur peut rouvrir le dernier mo
 
 **Journal des actions** (administrateur) : créations, modifications et suppressions de fiches,
 comptes, commandes et clôtures, avec l'auteur et l'ancienne et la nouvelle valeur.
+
+## Assistant
+
+Le bouton « Assistant », en bas à droite de chaque page, ouvre une discussion qui répond aux questions sur GesStock à partir des vraies données : stock d'un produit, ruptures, alertes, ce qu'il faut commander, fournisseur d'un produit, mouvements du jour, meilleures ventes, produits dormants, valeur du stock, marge et chiffre d'affaires d'un mois, et « comment faire » (inventaire, clôture, commandes…).
+
+- Il fonctionne sans intelligence artificielle ni service externe : il reconnaît les mots-clés de la question (accents, pluriels et petites fautes de frappe tolérés) dans `app/Services/Assistant.php`.
+- Il ne fait que lire et respecte les rôles : la marge et le chiffre d'affaires sont réservés au comptable et à l'administrateur.
+- Une question hors du projet reçoit « Cette question ne concerne pas GesStock » ; une question sur le stock mal comprise reçoit des exemples à essayer.
+- Route : `POST /api/assistant` avec `{ "question": "…" }` (300 caractères au plus, 30 questions par minute).
 
 ## E-mails : alertes et mot de passe oublié
 

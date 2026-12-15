@@ -4,7 +4,7 @@ export const dirhams = (n) =>
   `${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} DH`
 
 /** Accorde un mot avec sa quantité : accorder(3, 'produit') → '3 produits'. */
-export const accorder = (n, mot) => `${nombre(n)} ${Math.abs(n) > 1 ? mot.replace(/\S+/g, (m) => (/[sx]$/.test(m) ? m : `${m}s`)) : mot}`
+export const accorder = (n, mot) => `${nombre(n)} ${Math.abs(n) > 1 ? mot.replace(/\S+/g, (m) => (/[sx]$/.test(m) ? m : /(eau|eu)$/.test(m) ? `${m}x` : `${m}s`)) : mot}`
 
 /** Quantité suivie de son unité. Les symboles (kg, L, m…) restent invariables. */
 export const avecUnite = (n, unite) => (unite.length <= 2 || unite.includes(' ') ? `${nombre(n)} ${unite}` : accorder(n, unite))

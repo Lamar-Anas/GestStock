@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AlerteController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategorieController;
 use App\Http\Controllers\Api\ClotureController;
@@ -44,6 +45,8 @@ Route::middleware(['auth:sanctum', 'actif'])->group(function () {
     Route::get('commandes', [CommandeController::class, 'index']);
 
     Route::post('erreurs', [ErreurController::class, 'store'])->middleware('throttle:10,1,erreurs');
+    // Assistant : lecture seule, il répond selon le rôle de celui qui demande.
+    Route::post('assistant', [AssistantController::class, 'store'])->middleware('throttle:30,1,assistant');
 
     Route::get('mouvements/export', [MouvementController::class, 'export']);
     // Un mouvement validé n'est ni modifié ni supprimé (RG-06) : pas de PUT ni de DELETE.

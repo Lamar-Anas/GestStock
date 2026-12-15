@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { LayoutGrid, Pencil, Plus, Rows3, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { lireErreur } from '../api/client'
 import useApi from '../api/useApi'
@@ -10,17 +10,22 @@ import { Bulle, Entete, Message, Pagination, Recherche, Tableau } from './ui'
 /**
  * Page de gestion commune : liste filtrée, création, modification et suppression.
  * Les emplacements (haut, outilsEntete, barre, entete, resume, lateral) reçoivent { donnees, params, filtrer, termine, echouer }.
+ * Avec « carte », la liste s'affiche aussi en grille de cartes : carte(element, outils, boutons).
  */
 export default function PageFiches({
   titre, sousTitre, url, libelles, colonnes, champs, nomDe = (e) => e.nom, recherche,
   haut, outilsEntete, barre, entete, resume, lateral, bas,
-  supprimable = true, blocage, actions, onAjouter, apresChangement, image,
+  supprimable = true, blocage, actions, onAjouter, apresChangement, image, carte,
 }) {
   const { estAdmin } = useAuth()
   const [params, setParams] = useState({ page: 1 })
   const { donnees, erreur, recharger } = useApi(url, params)
   const [fenetre, setFenetre] = useState(null) // { type, element }
   const [message, setMessage] = useState({ type: 'succes', texte: '' })
+  // Choix d'affichage retenu d'une visite à l'autre.
+  const cleVue = `vue:${url}`
+  const [vue, setVue] = useState(() => (carte ? localStorage.getItem(cleVue) ?? 'cartes' : 'tableau'))
+  const changerVue = (v) => { setVue(v); localStorage.setItem(cleVue, v) }
 
   const filtrer = (nom, valeur) => setParams((p) => ({ ...p, [nom]: valeur, page: 1 }))
   const fermer = () => setFenetre(null)
@@ -38,10 +43,10 @@ export default function PageFiches({
   }
   const outils = { donnees, params, filtrer, termine, echouer }
 
-  const colonneActions = ['Actions', (element) => {
+  const boutons = (element) => {
     const motif = supprimable && blocage?.(element)
     return (
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {actions?.(element, outils)}
         {estAdmin && (
           <button type="button" className="bouton-petit" onClick={() => ouvrir('fiche', element)}>
@@ -57,13 +62,28 @@ export default function PageFiches({
         )}
       </div>
     )
-  }]
+  }
+  const colonneActions = ['Actions', boutons]
   const toutes = [...colonnes.map(([nom, rendu, classe]) => [nom, (l) => rendu(l, outils), classe]), ...(estAdmin || actions ? [colonneActions] : [])]
 
   const liste = (
     <section className="panneau min-w-0 self-start overflow-hidden">
       {entete?.(outils)}
-      <Tableau colonnes={toutes} lignes={donnees?.data} erreur={erreur} vide={libelles.vide} />
+      {carte && (
+        <div className="flex items-center justify-end gap-1 border-b border-trait px-4 py-2" role="group" aria-label="Affichage">
+          {[['cartes', 'Cartes', LayoutGrid], ['tableau', 'Tableau', Rows3]].map(([v, nom, Icone]) => (
+            <button key={v} type="button" aria-pressed={vue === v} onClick={() => changerVue(v)}
+              className={`flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium ${vue === v ? 'bg-blue-50 text-marque' : 'text-doux hover:bg-slate-100'}`}>
+              <Icone className="size-4" aria-hidden="true" />{nom}
+            </button>
+          ))}
+        </div>
+      )}
+      {vue === 'cartes' && donnees?.data?.length
+        ? <ul className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {donnees.data.map((element) => <li key={element.id} className="flex">{carte(element, outils, estAdmin || actions ? boutons(element) : null)}</li>)}
+          </ul>
+        : <Tableau colonnes={toutes} lignes={donnees?.data} erreur={erreur} vide={libelles.vide} />}
       <Pagination meta={donnees?.meta} resume={donnees && resume?.(outils)} onPage={(page) => setParams({ ...params, page })} />
     </section>
   )

@@ -25,6 +25,7 @@ class ProduitResource extends JsonResource
             'quantite_stock' => $this->quantite_stock,
             'seuil_alerte' => $this->seuil_alerte,
             'etat' => $this->etat(),
+            'fournisseur' => $this->whenHas('dernier_fournisseur'),
         ];
     }
 }

@@ -1,10 +1,11 @@
 import {
-  ArrowLeftRight, Bell, Bug, Calculator, ClipboardCheck, ClipboardList, History, House, Lock, LogOut, Moon, Package, Sun, Tag, Truck, User, Users,
+  ArrowLeftRight, Bell, Bug, Calculator, ClipboardCheck, ClipboardList, History, House, Lock, LogOut, Menu, Moon, Package, Sun, Tag, Truck, User, Users, X,
 } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { ROLES } from '../format'
+import Assistant from './Assistant'
 import { Vignette } from './Image'
 import { basculerTheme, estSombre } from '../theme'
 
@@ -48,14 +49,30 @@ export default function Layout() {
   const liens = estComptable
     ? [['/', 'Comptabilité', Calculator], ...LIENS.slice(1), ...LIENS_COMPTA.slice(1)]
     : estAdmin ? [...LIENS, ...LIENS_COMPTA, ...LIENS_ADMIN] : LIENS
+  // Sur téléphone, le menu est replié derrière un bouton et se referme à chaque changement de page.
+  const { pathname } = useLocation()
+  const [ouvertSur, setOuvertSur] = useState(null)
+  const menuOuvert = ouvertSur === pathname
+  const page = liens.find(([chemin]) => (chemin === '/' ? pathname === '/' : pathname.startsWith(chemin)))
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="flex flex-col bg-nuit text-white lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:overflow-y-auto">
-        <p className="flex items-center gap-3 px-6 pt-4 pb-2 text-xl font-bold lg:border-b lg:border-white/10 lg:py-5">
-          <Package className="size-7 text-blue-400" strokeWidth={1.75} aria-hidden="true" />GesStock
-        </p>
-        <nav aria-label="Navigation principale" className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:overflow-visible lg:py-4">
+      <aside className="sticky top-0 z-30 flex flex-col bg-nuit text-white print:hidden lg:h-screen lg:w-56 lg:shrink-0 lg:overflow-y-auto">
+        <div className="flex items-center gap-3 px-4 py-3 lg:border-b lg:border-white/10 lg:px-6 lg:py-5">
+          <p className="flex items-center gap-3 text-xl font-bold">
+            <Package className="size-7 text-blue-400" strokeWidth={1.75} aria-hidden="true" />GesStock
+          </p>
+          {page && <span className="ml-auto truncate text-sm text-white/75 lg:hidden">{page[1]}</span>}
+          <button type="button" onClick={() => setOuvertSur(menuOuvert ? null : pathname)} aria-expanded={menuOuvert} aria-controls="menu-principal"
+            aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'}
+            className={`relative grid size-10 shrink-0 place-items-center rounded-lg border border-white/20 hover:bg-white/10 focus-visible:outline-white lg:hidden ${page ? '' : 'ml-auto'}`}>
+            {menuOuvert ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+            {!menuOuvert && alertes > 0 && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-rupture ring-2 ring-nuit" aria-hidden="true" />}
+          </button>
+        </div>
+        <div id="menu-principal"
+          className={`${menuOuvert ? 'flex' : 'hidden'} max-h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-t border-white/10 lg:flex lg:max-h-none lg:flex-1 lg:overflow-visible lg:border-0`}>
+        <nav aria-label="Navigation principale" className="flex flex-col gap-1 px-3 py-3 lg:py-4">
           {liens.map(([chemin, nom, Icone]) => (
             <NavLink
               key={chemin}
@@ -78,7 +95,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-3 px-3 pb-3 lg:mt-auto lg:block lg:space-y-3 lg:border-t lg:border-white/10 lg:py-4">
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-3 py-3 lg:mt-auto lg:block lg:space-y-3 lg:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 lg:border lg:border-white/10 lg:bg-white/5 lg:py-3">
             {user.image_url
               ? <Vignette src={user.image_url} nom={user.name} taille="size-9" rond />
@@ -96,8 +113,10 @@ export default function Layout() {
           </button>
           </div>
         </div>
+        </div>
       </aside>
-      <main className="min-w-0 flex-1"><Outlet /></main>
+      <main className="min-w-0 flex-1 pb-20"><Outlet /></main>
+      <Assistant />
     </div>
   )
 }

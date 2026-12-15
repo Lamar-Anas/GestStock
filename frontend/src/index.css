@@ -60,6 +60,28 @@
   .nombre { @apply text-right tabular-nums whitespace-nowrap; }
 }
 
+/* Téléphone : chaque ligne de tableau devient une carte « étiquette : valeur ».
+   Hors couche pour passer devant les classes utilitaires posées sur les cellules. */
+@media screen and (max-width: 767.98px) {
+  .tableau thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tableau, .tableau tbody, .tableau tr { display: block; width: 100%; }
+  .tableau tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-trait); }
+  .tableau tr:last-child { border-bottom: 0; }
+  .tableau td {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+    padding: 0.25rem 0 !important; border: 0 !important; text-align: right; white-space: normal !important;
+  }
+  .tableau td::before { content: attr(data-label); flex-shrink: 0; color: var(--color-doux); font-size: 0.8125rem; text-align: left; }
+  .tableau td:has(> .cellule:empty) { display: none; }
+  .tableau .cellule { min-width: 0; }
+  /* La première colonne sert de titre à la carte, les actions vont en bas. */
+  .tableau td:first-child { justify-content: flex-start; padding-bottom: 0.5rem !important; text-align: left; font-weight: 600; }
+  .tableau td:first-child::before, .tableau td[data-label='Actions']::before { content: none; }
+  .tableau td[data-label='Actions'] { justify-content: flex-start; flex-wrap: wrap; padding-top: 0.625rem !important; }
+  .tableau td[data-label='Actions'] .cellule > * { flex-wrap: wrap; }
+}
+
 /* Mode sombre : les mêmes noms de couleurs, d'autres valeurs. L'impression reste claire. */
 @media screen {
   [data-theme='sombre'] {

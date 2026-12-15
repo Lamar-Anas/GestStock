@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ProduitRequest;
 use App\Http\Resources\ProduitResource;
 use App\Models\CommandeLigne;
+use App\Models\Fournisseur;
+use App\Models\MouvementStock;
 use App\Models\Produit;
 use App\Services\StockService;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,7 +40,12 @@ class ProduitController extends Controller
 
     public function index(Request $request)
     {
-        return ProduitResource::collection($this->lister($this->filtrer($request), $request))->additional(['stats' => [
+        // Dernier fournisseur qui a livré chaque produit, en une seule requête (affiché sur les cartes).
+        $query = $this->filtrer($request)->addSelect(['dernier_fournisseur' => Fournisseur::select('nom')
+            ->where('fournisseurs.id', MouvementStock::select('fournisseur_id')->whereColumn('produit_id', 'produits.id')
+                ->whereNotNull('fournisseur_id')->latest('id')->limit(1))]);
+
+        return ProduitResource::collection($this->lister($query, $request))->additional(['stats' => [
             'total' => Produit::count(),
             'normal' => Produit::query()->etat('normal')->count(),
             'faible' => Produit::query()->etat('faible')->count(),

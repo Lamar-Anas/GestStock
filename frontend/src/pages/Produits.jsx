@@ -3,11 +3,65 @@ import BoutonExport from '../components/BoutonExport'
 import EtatStock from '../components/EtatStock'
 import { Vignette } from '../components/Image'
 import PageFiches from '../components/PageFiches'
-import { BadgeEtat, Pastille } from '../components/ui'
+import { BadgeEtat, Niveau, Pastille } from '../components/ui'
 import { useAuth } from '../context/useAuth'
 import { accorder, avecUnite, dirhams } from '../format'
 
 const ETATS = [['', 'Tous les états'], ['normal', 'Normal'], ['faible', 'Stock faible'], ['rupture', 'Rupture']]
+
+/** Carte d'un produit, à la manière d'une vitrine : fournisseur, grande image, nom, prix, stock et actions. */
+function CarteProduit({ produit: p, boutons }) {
+  return (
+    <article className="flex w-full flex-col overflow-hidden rounded-2xl border border-trait bg-surface shadow-xs transition-shadow hover:shadow-md">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+        <p className="truncate text-sm font-semibold" title="Dernier fournisseur">{p.fournisseur ?? 'Sans fournisseur'}</p>
+        <BadgeEtat etat={p.etat} />
+      </div>
+      <div className="relative mx-3 grid aspect-[4/3] place-items-center overflow-hidden rounded-xl bg-fond">
+        {p.image_url
+          ? <img src={p.image_url} alt="" loading="lazy" className="size-full object-contain p-3" />
+          : <Vignette nom={p.nom} taille="size-20" />}
+        <span className="absolute top-2 left-2 rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-medium shadow-xs">{p.categorie}</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div>
+          <p className="text-xs text-doux">{p.sku}</p>
+          <h3 className="font-semibold leading-snug">{p.nom}</h3>
+        </div>
+        <p className="text-xl font-bold text-marque tabular-nums">
+          {dirhams(p.prix_vente)} <span className="text-xs font-normal text-doux">/ {p.unite}</span>
+        </p>
+        <p className="text-xs text-doux">Achat : {dirhams(p.prix_achat)} • coût moyen : {dirhams(p.cout_moyen)}</p>
+        <div className="flex items-end justify-between gap-3 rounded-lg bg-fond px-3 py-2 text-sm">
+          <Niveau produit={p} />
+          <span className="text-xs text-doux">seuil {p.seuil_alerte}</span>
+        </div>
+        {p.description && <p className="line-clamp-2 text-sm text-doux">{p.description}</p>}
+        {boutons && <div className="mt-auto pt-2 [&_.bouton-petit]:flex-1 [&>div]:flex-nowrap">{boutons}</div>}
+      </div>
+    </article>
+  )
+}
+
+/** Catégories en pastilles avec leur image, comme une vitrine. */
+function PastillesCategories({ categories, valeur, onChoisir }) {
+  const choix = [{ id: '', nom: 'Toutes' }, ...categories]
+  return (
+    <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Catégorie">
+      {choix.map((c) => {
+        const actif = String(valeur ?? '') === String(c.id)
+        return (
+          <button key={c.id} type="button" aria-pressed={actif} onClick={() => onChoisir(c.id)}
+            className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+              actif ? 'border-marque bg-marque text-white' : 'border-trait bg-surface hover:border-marque hover:text-marque'}`}>
+            {c.id !== '' && <Vignette src={c.image_url} nom={c.nom} taille="size-6" rond />}
+            {c.nom}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 export default function Produits() {
   const { rafraichirAlertes } = useAuth()
@@ -25,6 +79,10 @@ export default function Produits() {
       recherche="Rechercher un produit"
       libelles={{ ajouter: 'Ajouter un produit', enregistre: 'Produit enregistré.', supprime: 'Produit supprimé.', vide: 'Aucun produit trouvé.' }}
       apresChangement={rafraichirAlertes}
+      carte={(p, outils, boutons) => <CarteProduit produit={p} boutons={boutons} />}
+      haut={({ params, filtrer }) => (
+        <PastillesCategories categories={listeCategories} valeur={params.categorie_id} onChoisir={(id) => filtrer('categorie_id', id)} />
+      )}
       outilsEntete={({ params, echouer }) => (
         <>
           <EtatStock filtres={params} onErreur={echouer} />
@@ -34,7 +92,6 @@ export default function Produits() {
       barre={({ donnees, params, filtrer }) => (
         <>
           {[
-            ['categorie_id', 'Catégorie', [['', 'Toutes les catégories'], ...categories]],
             ['etat', 'État du stock', ETATS],
             ['fournisseur_id', 'Fournisseur', [['', 'Tous les fournisseurs'], ...fournisseurs]],
           ].map(([nom, label, options]) => (

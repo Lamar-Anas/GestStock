@@ -8,7 +8,7 @@ export function Entete({ titre, sousTitre, children }) {
     <header className="border-b border-trait bg-surface">
       <div className="contenu flex flex-wrap items-center justify-between gap-x-6 gap-y-3 !py-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{titre}</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{titre}</h1>
           {sousTitre && <p className="mt-0.5 text-sm text-doux">{sousTitre}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">{children}</div>
@@ -159,7 +159,7 @@ export function Modale({ titre, onFermer, large, children }) {
   }, [])
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onFermer() }}
-      className={`m-auto ${large ? 'w-[min(56rem,calc(100vw-2rem))]' : 'w-[min(40rem,calc(100vw-2rem))]'} rounded-xl bg-surface p-6 text-encre shadow-xl backdrop:bg-nuit/60`}>
+      className={`m-auto ${large ? 'w-[min(56rem,calc(100vw-2rem))]' : 'w-[min(40rem,calc(100vw-2rem))]'} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-surface p-4 text-encre shadow-xl backdrop:bg-nuit/60 sm:p-6`}>
       <h2 id={id} className="mb-4 text-lg font-bold">{titre}</h2>
       {children}
     </dialog>
@@ -177,7 +177,7 @@ export function Tableau({ colonnes, lignes, erreur, vide }) {
         <thead><tr>{colonnes.map(([titre, , classe]) => <th key={titre} scope="col" className={classe}>{titre}</th>)}</tr></thead>
         <tbody>
           {lignes.map((ligne) => (
-            <tr key={ligne.id}>{colonnes.map(([titre, rendu, classe]) => <td key={titre} className={classe}>{rendu(ligne)}</td>)}</tr>
+            <tr key={ligne.id}>{colonnes.map(([titre, rendu, classe]) => <td key={titre} data-label={titre} className={classe}><div className="cellule">{rendu(ligne)}</div></td>)}</tr>
           ))}
         </tbody>
       </table>

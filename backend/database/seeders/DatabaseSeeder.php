@@ -32,49 +32,66 @@ class DatabaseSeeder extends Seeder
             'password' => 'password', 'role' => 'comptable',
         ]);
 
+        // Droguerie : six familles de produits, chacune avec son fournisseur habituel.
         $categories = collect([
-            'Informatique' => 'Périphériques, stockage et accessoires',
-            'Papeterie' => 'Papier, écriture et classement',
-            'Impression' => "Toners, cartouches et consommables d'impression",
-            'Entretien' => "Produits d'hygiène et de nettoyage",
-            'Électricité' => 'Éclairage, prises et petit matériel électrique',
+            'Peinture' => 'Peintures, vernis, enduits et accessoires de peinture',
+            'Plomberie' => 'Tuyaux, raccords, étanchéité et équipements sanitaires',
+            'Électricité' => 'Câblage, appareillage et éclairage',
+            'Quincaillerie' => 'Fixation, serrurerie, outillage et colles',
+            'Entretien' => 'Détergents, solvants et accessoires de ménage',
+            'Jardinage' => 'Petit jardinage, cordes, moustiquaires et divers',
         ])->map(fn ($description, $nom) => Categorie::create(compact('nom', 'description')));
 
         $fournisseurs = collect([
-            ['nom' => 'Souss Informatique', 'contact' => 'Youssef Aït Lahcen', 'telephone' => '05 28 84 21 37', 'email' => 'commercial@souss-informatique.ma', 'adresse' => '45, avenue Hassan II', 'ville' => 'Agadir'],
-            ['nom' => 'Atlas Bureau', 'contact' => 'Karim Tazi', 'telephone' => '05 22 47 85 90', 'email' => 'ventes@atlas-bureau.ma', 'adresse' => '218, boulevard Zerktouni', 'ville' => 'Casablanca'],
-            ['nom' => 'Propreté du Sud', 'contact' => 'Hassan Ouhammou', 'telephone' => '05 28 33 19 54', 'email' => 'commandes@proprete-sud.ma', 'adresse' => 'Zone industrielle, lot 37', 'ville' => 'Aït Melloul'],
+            ['nom' => 'Peintures du Souss', 'contact' => 'Brahim Oubella', 'telephone' => '05 28 22 47 15', 'email' => 'commercial@peintures-souss.ma', 'adresse' => 'Zone industrielle Tassila, lot 112', 'ville' => 'Agadir'],
+            ['nom' => 'Sanitaire Atlas', 'contact' => 'Karim Tazi', 'telephone' => '05 22 47 85 90', 'email' => 'ventes@sanitaire-atlas.ma', 'adresse' => '218, boulevard Zerktouni', 'ville' => 'Casablanca'],
             ['nom' => 'Électro Distribution', 'contact' => 'Omar El Fassi', 'telephone' => '05 24 43 66 02', 'email' => 'comptoir@electro-distribution.ma', 'adresse' => 'Rue Ibn Aïcha, Guéliz', 'ville' => 'Marrakech'],
-            ['nom' => 'Papeterie Al Massira', 'contact' => 'Fatima Zahra Bennani', 'telephone' => '05 28 32 63 10', 'email' => 'contact@papeterie-almassira.ma', 'adresse' => 'Avenue Mokhtar Soussi, quartier Tarrast', 'ville' => 'Inezgane'],
-            ['nom' => "Imprim'Express", 'contact' => 'Nadia Chraïbi', 'telephone' => '05 37 70 24 81', 'email' => 'service.client@imprim-express.ma', 'adresse' => '12, avenue Mohammed V', 'ville' => 'Rabat'],
+            ['nom' => 'Quincaillerie Al Amal', 'contact' => 'Fatima Zahra Bennani', 'telephone' => '05 28 32 63 10', 'email' => 'contact@quincaillerie-alamal.ma', 'adresse' => 'Avenue Mokhtar Soussi, quartier Tarrast', 'ville' => 'Inezgane'],
+            ['nom' => 'Droguerie Centrale du Sud', 'contact' => 'Hassan Ouhammou', 'telephone' => '05 28 33 19 54', 'email' => 'commandes@droguerie-centrale-sud.ma', 'adresse' => 'Zone industrielle, lot 37', 'ville' => 'Aït Melloul'],
+            ['nom' => 'Argana Jardin', 'contact' => 'Lahcen Idrissi', 'telephone' => '05 28 85 14 62', 'email' => 'contact@argana-jardin.ma', 'adresse' => 'Route de Marrakech, km 3', 'ville' => 'Taroudant'],
         ])->map(fn ($f) => Fournisseur::create($f));
 
         // [catégorie, référence, nom, unité, achat, vente, seuil, fournisseur, mouvements récents, achats mensuels]
         // mouvement récent : [il y a N jours, quantité signée, motif de sortie]
         // achats mensuels : quantité achetée puis écoulée chaque mois de juin à octobre (0 = aucun).
         $produits = [
-            ['Informatique', 'INF-001', 'Souris sans fil', 'pièce', 65, 99, 10, 0, [[28, 40], [21, -8, 'vente'], [12, -10, 'vente'], [5, 20], [2, -6, 'vente']], 30],
-            ['Informatique', 'INF-002', 'Clavier AZERTY', 'pièce', 110, 169, 8, 0, [[27, 25], [18, -9, 'vente'], [6, -7, 'vente'], [1, -4, 'vente']], 18],
-            ['Informatique', 'INF-003', 'Clé USB 64 Go', 'pièce', 45, 79, 15, 0, [[26, 60], [15, -22, 'vente'], [4, -12, 'vente'], [3, -2, 'perte']], 40],
-            ['Informatique', 'INF-004', 'Câble HDMI 2 m', 'pièce', 28, 55, 10, 0, [[25, 30], [14, -18, 'vente'], [3, -12, 'vente']], 25],
-            ['Informatique', 'INF-005', 'Casque avec micro', 'pièce', 145, 219, 4, 0, [[26, 20], [17, -6, 'vente'], [8, -5, 'vente'], [2, -3, 'vente']], 12],
+            ['Peinture', 'PEI-001', 'Peinture acrylique blanche 5 L', 'pot', 95, 149, 8, 0, [[27, 30], [18, -9, 'vente'], [9, -8, 'vente'], [3, -6, 'vente']], 25],
+            ['Peinture', 'PEI-002', 'Peinture glycéro brillante 1 L', 'pot', 48, 75, 6, 0, [[25, 24], [14, -7, 'vente'], [5, -5, 'vente']], 15],
+            ['Peinture', 'PEI-003', 'Pinceau plat 50 mm', 'pièce', 9, 18, 20, 0, [[26, 80], [16, -25, 'vente'], [6, -20, 'vente'], [1, -3, 'casse']], 60],
+            ['Peinture', 'PEI-004', 'Rouleau à peinture 180 mm', 'pièce', 22, 39, 10, 0, [[24, 30], [13, -12, 'vente'], [4, -10, 'vente']], 20],
+            ['Peinture', 'PEI-005', 'Ruban de masquage 48 mm', 'rouleau', 8, 15, 24, 0, [[23, 72], [12, -20, 'vente'], [2, -15, 'usage interne']], 50],
+            ['Peinture', 'PEI-006', 'Papier de verre grain 120', 'feuille', 1.5, 3, 50, 0, [[22, 200], [11, -60, 'vente'], [3, -45, 'vente']], 150],
+            ['Plomberie', 'PLO-001', 'Tube PVC Ø 40 mm (2 m)', 'barre', 24, 39, 15, 1, [[26, 50], [15, -18, 'vente'], [5, -14, 'vente']], 40],
+            ['Plomberie', 'PLO-002', 'Coude galvanisé 90° 1/2"', 'pièce', 9, 16, 50, 1, [[26, 200], [15, -70, 'vente'], [5, -55, 'vente']], 150],
+            ['Plomberie', 'PLO-003', 'Ruban téflon 12 mm', 'rouleau', 2.5, 5, 40, 1, [[24, 150], [12, -50, 'vente'], [2, -62, 'vente']], 120],
+            ['Plomberie', 'PLO-004', 'Mastic silicone blanc 280 ml', 'cartouche', 22, 38, 12, 1, [[23, 40], [10, -14, 'vente'], [1, -8, 'vente']], 30],
+            ['Plomberie', 'PLO-005', 'Mitigeur lavabo chromé', 'pièce', 180, 279, 3, 1, [[28, 8], [17, -2, 'vente'], [7, -2, 'vente']], 6],
+            ['Plomberie', 'PLO-006', 'Flexible de douche 1,5 m', 'pièce', 35, 59, 6, 1, [[22, 20], [12, -12, 'vente'], [3, -8, 'vente']], 15],
+            ['Électricité', 'ELE-001', 'Ampoule E27 60 W', 'pièce', 8, 15, 25, 2, [[27, 120], [16, -45, 'vente'], [7, -30, 'vente'], [1, -5, 'casse']], 90],
+            ['Électricité', 'ELE-002', 'Multiprise 5 prises', 'pièce', 48, 79, 6, 2, [[20, 18], [9, -8, 'vente'], [0, -5, 'vente']], 12],
+            ['Électricité', 'ELE-003', 'Rallonge 10 m', 'pièce', 75, 119, 4, 2, [], 0],
+            ['Électricité', 'ELE-004', 'Interrupteur double', 'pièce', 18, 32, 15, 2, [[25, 60], [14, -20, 'vente'], [4, -18, 'vente']], 45],
+            ['Électricité', 'ELE-005', 'Fil de cuivre 2,5 mm² (100 m)', 'bobine', 380, 520, 3, 2, [[26, 8], [12, -3, 'vente'], [2, -2, 'vente']], 5],
+            ['Électricité', 'ELE-006', 'Ruban adhésif toilé 50 mm', 'rouleau', 4, 8, 30, 2, [[24, 120], [13, -40, 'vente'], [3, -30, 'vente']], 90],
+            ['Quincaillerie', 'QUI-001', 'Vis à bois 4 × 40 (boîte de 200)', 'boîte', 28, 45, 10, 3, [[25, 40], [14, -12, 'vente'], [4, -10, 'vente']], 30],
+            ['Quincaillerie', 'QUI-002', 'Chevilles nylon 8 mm (sachet de 100)', 'sachet', 12, 22, 15, 3, [[24, 50], [13, -20, 'vente'], [3, -18, 'vente']], 40],
+            ['Quincaillerie', 'QUI-003', 'Cadenas laiton 40 mm', 'pièce', 45, 75, 6, 3, [[23, 20], [11, -6, 'vente'], [2, -4, 'vente']], 12],
             // Aucune vente depuis quatre mois : apparaît comme produit dormant chez le comptable.
-            ['Informatique', 'INF-006', 'Disque dur externe 1 To', 'pièce', 520, 749, 3, 0, [[150, 12], [141, -4, 'vente'], [122, -3, 'vente']], 0],
-            ['Papeterie', 'PAP-001', 'Ramette papier A4', 'ramette', 38, 52, 20, 1, [[28, 100], [20, -35, 'vente'], [9, -30, 'usage interne'], [6, 50], [1, -15, 'vente']], 80],
-            ['Papeterie', 'PAP-002', 'Stylo bille bleu', 'boîte', 22, 35, 12, 1, [[24, 40], [13, -16, 'vente'], [5, -14, 'vente']], 25],
-            ['Papeterie', 'PAP-003', 'Classeur à levier', 'pièce', 14.5, 25, 15, 1, [[23, 50], [11, -12, 'vente'], [2, -3, 'casse']], 30],
-            ['Papeterie', 'PAP-004', 'Cahier 200 pages', 'pièce', 9.5, 16, 40, 4, [[27, 200], [19, -60, 'vente'], [10, -45, 'vente'], [3, -30, 'vente']], 150],
-            ['Papeterie', 'PAP-005', 'Agrafeuse de bureau', 'pièce', 39, 65, 8, 4, [[25, 15], [12, -4, 'vente'], [4, -3, 'vente']], 8],
-            ['Impression', 'IMP-001', 'Toner laser noir', 'pièce', 260, 390, 4, 5, [[24, 10], [15, -3, 'usage interne'], [7, -4, 'vente']], 6],
-            ['Impression', 'IMP-002', "Cartouche d'encre couleur", 'pièce', 120, 185, 5, 5, [[23, 16], [13, -5, 'vente'], [5, -4, 'vente']], 10],
-            ['Entretien', 'ENT-001', 'Gel désinfectant 500 ml', 'flacon', 18, 32, 10, 2, [[22, 36], [10, -20, 'vente'], [4, 24], [0, -8, 'vente']], 30],
-            ['Entretien', 'ENT-002', 'Savon liquide 5 L', 'bidon', 55, 85, 5, 2, [[21, 12], [8, -7, 'usage interne'], [2, -5, 'vente']], 8],
-            ['Entretien', 'ENT-003', 'Eau de Javel 1 L', 'flacon', 7.5, 13, 24, 2, [[22, 96], [14, -30, 'vente'], [6, -28, 'usage interne'], [1, -10, 'vente']], 70],
-            ['Entretien', 'ENT-004', 'Sacs poubelle 100 L', 'rouleau', 18, 29, 15, 2, [[21, 40], [11, -14, 'vente'], [3, -12, 'vente']], 25],
-            ['Électricité', 'ELE-001', 'Ampoule LED 12 W', 'pièce', 12, 22, 25, 3, [[27, 120], [16, -45, 'vente'], [7, -30, 'vente'], [1, -5, 'casse']], 90],
-            ['Électricité', 'ELE-002', 'Multiprise 5 prises', 'pièce', 48, 79, 6, 3, [[20, 18], [9, -8, 'vente'], [0, -5, 'vente']], 12],
-            ['Électricité', 'ELE-003', 'Rallonge 10 m', 'pièce', 75, 119, 4, 3, [], 0],
-            ['Électricité', 'ELE-004', 'Piles AA (lot de 4)', 'lot', 16, 29, 20, 3, [[26, 80], [16, -25, 'vente'], [8, -20, 'vente'], [2, -11, 'vente']], 60],
+            ['Quincaillerie', 'QUI-004', 'Scie à métaux', 'pièce', 60, 95, 3, 3, [[150, 12], [141, -4, 'vente'], [122, -3, 'vente']], 0],
+            ['Quincaillerie', 'QUI-005', 'Tournevis plat 6 mm', 'pièce', 18, 32, 5, 3, [[26, 18], [15, -6, 'vente'], [5, -5, 'vente']], 12],
+            ['Quincaillerie', 'QUI-006', 'Mètre ruban 5 m', 'pièce', 25, 42, 8, 3, [[22, 30], [10, -10, 'vente'], [1, -9, 'vente']], 20],
+            ['Quincaillerie', 'QUI-007', 'Marteau de menuisier', 'pièce', 55, 89, 5, 3, [[27, 15], [16, -5, 'vente'], [6, -4, 'vente']], 10],
+            ['Entretien', 'ENT-001', 'Esprit de sel (acide chlorhydrique) 1 L', 'flacon', 9, 16, 20, 4, [[22, 96], [14, -30, 'vente'], [6, -28, 'vente'], [1, -10, 'vente']], 70],
+            ['Entretien', 'ENT-002', 'Essence de térébenthine 1 L', 'flacon', 26, 42, 10, 4, [[21, 30], [11, -12, 'vente'], [3, -9, 'usage interne']], 20],
+            ['Entretien', 'ENT-003', 'Ventouse débouche-évier', 'pièce', 15, 28, 10, 4, [[21, 24], [8, -14, 'vente'], [2, -10, 'vente']], 20],
+            ['Entretien', 'ENT-004', 'Éponges grattantes (lot de 5)', 'lot', 6, 12, 20, 4, [[23, 80], [12, -25, 'vente'], [4, -20, 'vente']], 60],
+            ['Entretien', 'ENT-005', 'Balai brosse', 'pièce', 18, 32, 6, 4, [[25, 20], [13, -6, 'vente'], [3, -4, 'vente']], 12],
+            ['Entretien', 'ENT-006', 'Gants de travail enduits', 'paire', 7, 14, 20, 4, [[24, 60], [12, -18, 'vente'], [2, -15, 'vente']], 45],
+            ['Jardinage', 'JAR-001', 'Terreau universel 20 L', 'sac', 28, 45, 10, 5, [[26, 40], [15, -14, 'vente'], [5, -12, 'vente']], 30],
+            ['Jardinage', 'JAR-002', "Tuyau d'arrosage 25 m", 'pièce', 120, 189, 3, 5, [[27, 10], [16, -3, 'vente'], [6, -3, 'vente']], 6],
+            ['Jardinage', 'JAR-003', 'Sécateur', 'pièce', 45, 79, 4, 5, [[24, 12], [12, -4, 'vente'], [2, -3, 'vente']], 8],
+            ['Jardinage', 'JAR-004', 'Corde nylon 10 m', 'pièce', 15, 28, 8, 5, [[23, 30], [10, -10, 'vente'], [1, -6, 'vente']], 20],
+            ['Jardinage', 'JAR-005', 'Moustiquaire fenêtre 1,5 × 2 m', 'pièce', 25, 45, 6, 5, [[20, 24], [8, -10, 'vente'], [0, -8, 'vente']], 15],
         ];
 
         $aEnregistrer = collect();
@@ -100,7 +117,7 @@ class DatabaseSeeder extends Seeder
                         'date_mouvement' => today()->subDays($jour)->toDateString(),
                     ]]);
                     foreach ([4, 11, 19] as $k => $ecart) {
-                        $motif = $k === 2 && in_array($cat, ['Papeterie', 'Entretien']) ? 'usage interne' : 'vente';
+                        $motif = $k === 2 && $cat === 'Entretien' ? 'usage interne' : 'vente';
                         $aEnregistrer->push(['jours' => $jour - $ecart, 'data' => [
                             'produit_id' => $produit->id, 'type' => 'sortie', 'quantite' => $parts[$k], 'motif' => $motif,
                             // Deuxième vente du mois : remise de 5 % pour un client régulier.
@@ -131,7 +148,7 @@ class DatabaseSeeder extends Seeder
         $this->images($categories, $fournisseurs);
     }
 
-    /** Copie les illustrations de database/seeders/images sur le disque « public ». */
+    /** Copie les images de database/seeders/images (photos libres, voir credits.md) sur le disque « public ». */
     private function images($categories, $fournisseurs): void
     {
         $disque = Storage::disk('public');
@@ -139,13 +156,15 @@ class DatabaseSeeder extends Seeder
             $disque->deleteDirectory($dossier); // images de l'ancienne démonstration
         }
         $copier = function ($modele, string $dossier, string $nom) use ($disque) {
-            $source = __DIR__."/images/$dossier/$nom.png";
-            if (is_file($source)) {
+            $source = collect(glob(__DIR__."/images/$dossier/$nom.{jpg,png}", GLOB_BRACE))->first();
+            if ($source) {
                 $modele->forceFill(['image' => $disque->putFile($dossier, new File($source))])->save();
             }
         };
         Produit::all()->each(fn ($p) => $copier($p, 'produits', strtolower($p->sku)));
-        $categories->each(fn ($c) => $copier($c, 'categories', Str::slug($c->nom)));
+        // Chaque catégorie prend la photo d'un de ses produits.
+        $photos = ['Peinture' => 'pei-004', 'Plomberie' => 'plo-005', 'Électricité' => 'ele-001', 'Quincaillerie' => 'qui-007', 'Entretien' => 'ent-005', 'Jardinage' => 'jar-002'];
+        $categories->each(fn ($c) => $copier($c, 'produits', $photos[$c->nom]));
         $fournisseurs->each(fn ($f) => $copier($f, 'fournisseurs', Str::slug(str_replace("'", ' ', $f->nom))));
     }
 }
