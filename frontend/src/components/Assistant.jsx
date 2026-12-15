@@ -52,7 +52,7 @@ export default function Assistant() {
       setMessages((m) => [...m, { de: 'assistant', ...data }])
       if (data.suggestions?.length) setSuggestions(data.suggestions)
     } catch (erreur) {
-      setMessages((m) => [...m, { de: 'assistant', type: 'erreur', reponse: lireErreur(erreur) }])
+      setMessages((m) => [...m, { de: 'assistant', type: 'erreur', reponse: lireErreur(erreur).message }])
     } finally {
       setAttente(false)
       champ.current?.focus()
